@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/mediapipe/
+.env*
+.claude/settings.local.json
+
+# Gravações de pessoas nunca entram no repositório
+sinais*.json
+*.webm
+*.mp4
+*.mov

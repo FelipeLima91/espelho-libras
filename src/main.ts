@@ -1,0 +1,312 @@
+import './style.css';
+import * as banco from './banco';
+import { avaliar, lerQuadro, normalizar, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { desenhar } from './desenho';
+import { carregar } from './rastreador';
+
+const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const botao = (id: string) => el<HTMLButtonElement>(id);
+const campo = (id: string) => el<HTMLInputElement>(id);
+const video = el<HTMLVideoElement>('video');
+const tela = el<HTMLCanvasElement>('tela');
+const modelo = el<HTMLCanvasElement>('modelo');
+const alvo = el<HTMLSelectElement>('alvo');
+const ctx = tela.getContext('2d')!;
+const ctxModelo = modelo.getContext('2d')!;
+
+const DURACAO_S = 3;
+const VIDEO_MAX_S = 15;
+const SEM_MAOS = 'Não vi mãos e ombros por tempo suficiente. Afaste um pouco e melhore a luz.';
+
+let fluxo: MediaStream | null = null;
+let rodando = false;
+let ocupado = false; // contagem, gravação ou extração em andamento
+let gravacao: QuadroBruto[] | null = null;
+let animacao = 0;
+
+const espera = (ms: number) => new Promise(ok => setTimeout(ok, ms));
+const msgErro = (e: unknown) => e instanceof Error ? e.message : String(e);
+const progresso = (pct: number) => { el('barra').style.width = `${pct}%`; };
+function dizer(t: string, erro = false) { el('status').textContent = t; el('status').className = erro ? 'erro' : ''; }
+function sobrepor(t: string, numero = false) { el('sobre').textContent = t; el('sobre').className = numero ? 'num' : ''; }
+const limparTela = () => ctx.clearRect(0, 0, tela.width, tela.height);
+const espelharVideo = (sim: boolean) => { video.classList.toggle('espelhado', sim); tela.classList.toggle('espelhado', sim); };
+
+function atualizarBotoes() {
+  const livre = !!fluxo && !ocupado;
+  botao('btGrav').disabled = !livre;
+  botao('btTent').disabled = !livre || !banco.listar().length;
+  botao('btArq').disabled = botao('btCam').disabled = ocupado;
+  botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
+}
+function ocupar(sim: boolean) { ocupado = sim; atualizarBotoes(); }
+
+// Rastreio -----------------------------------------------------------------
+
+function aoResultado(r: ResultadoHolistic) {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w) return;
+  if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
+  const q = lerQuadro(r, fluxo ? performance.now() : video.currentTime * 1000, w / h);
+  limparTela();
+  desenhar(ctx, q, p => [p[0] * h, p[1] * h], h / 480);
+  gravacao?.push(q);
+}
+
+function preparar() {
+  dizer('Carregando o rastreador. Na primeira vez pode demorar.');
+  return carregar(aoResultado);
+}
+
+async function rastrear() {
+  const h = await carregar(aoResultado);
+  while (rodando) {
+    if (video.readyState >= 2) {
+      try { await h.send({ image: video }); } catch (e) { rodando = false; dizer(`O rastreador parou: ${msgErro(e)}`, true); }
+    }
+    await new Promise(requestAnimationFrame);
+  }
+}
+
+// Câmera -------------------------------------------------------------------
+
+function desligar() {
+  rodando = false;
+  fluxo?.getTracks().forEach(t => t.stop());
+  fluxo = null;
+  video.srcObject = null;
+  limparTela();
+  atualizarBotoes();
+}
+
+botao('btCam').onclick = async () => {
+  if (fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); return; }
+  ocupar(true);
+  try {
+    if (!navigator.mediaDevices) throw new Error('A câmera só funciona em localhost ou HTTPS.');
+    await preparar();
+    fluxo = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    video.srcObject = fluxo;
+    await video.play();
+    espelharVideo(true);
+    sobrepor('');
+    rodando = true;
+    void rastrear();
+    dizer('Câmera pronta. Deixe rosto, ombros e mãos visíveis.');
+  } catch (e) {
+    desligar();
+    const nome = e instanceof DOMException ? e.name : '';
+    dizer(nome === 'NotAllowedError' ? 'A câmera foi bloqueada. Libere o acesso no navegador.' : nome === 'NotFoundError' ? 'Nenhuma câmera encontrada.' : msgErro(e), true);
+  }
+  ocupar(false);
+};
+
+/** Contagem visual e gravação dos pontos da câmera. */
+async function capturar(): Promise<Quadro[] | null> {
+  ocupar(true);
+  for (const n of [3, 2, 1]) { sobrepor(String(n), true); await espera(800); }
+  sobrepor('');
+  el('palco').classList.add('gravando');
+  gravacao = [];
+  const t0 = performance.now(), total = DURACAO_S * 1000;
+  for (let t = 0; t < total && rodando; t = performance.now() - t0) { progresso(100 * t / total); await espera(40); }
+  const q = gravacao;
+  gravacao = null;
+  el('palco').classList.remove('gravando');
+  progresso(0);
+  ocupar(false);
+  return normalizar(q);
+}
+
+// Gravar modelo --------------------------------------------------------------
+
+function lerNome(): string {
+  const n = campo('nome').value.trim().toLowerCase();
+  if (!n) { dizer('Escreva o nome do sinal primeiro.', true); campo('nome').focus(); }
+  return n;
+}
+
+async function salvar(sinal: string, quadros: Quadro[] | null, origem: Amostra['origem']) {
+  if (!quadros) { dizer(SEM_MAOS, true); return; }
+  try {
+    await banco.guardar({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros });
+    dizer(`"${sinal}" guardado: ${quadros.length} quadros, ${Math.round(JSON.stringify(quadros).length / 1024)} KB. Nenhum vídeo foi salvo.`);
+  } catch { dizer('Não consegui guardar. O espaço do navegador pode estar cheio.', true); }
+  atualizarLista();
+}
+
+botao('btGrav').onclick = async () => { const n = lerNome(); if (n) await salvar(n, await capturar(), 'camera'); };
+botao('btArq').onclick = () => { trocarAba('G'); if (lerNome()) campo('arq').click(); };
+
+campo('arq').onchange = async () => {
+  const arquivo = campo('arq').files?.[0], nome = lerNome();
+  campo('arq').value = '';
+  if (!arquivo || !nome) return;
+  if (fluxo) desligar();
+  ocupar(true);
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const h = await preparar();
+    h.reset();
+    espelharVideo(false);
+    sobrepor('');
+    await new Promise<void>((ok, falha) => {
+      video.onloadeddata = () => ok();
+      video.onerror = () => falha(new Error('Este navegador não abre esse formato de vídeo.'));
+      video.src = url;
+    });
+    if (!(video.duration <= VIDEO_MAX_S)) throw new Error(`Use um vídeo curto, com um sinal só e até ${VIDEO_MAX_S} segundos.`);
+    // Avança quadro a quadro, para não perder pontos em máquina lenta.
+    gravacao = [];
+    for (let t = 0; t < video.duration; t += 1 / 25) {
+      await new Promise<void>(ok => { video.onseeked = () => ok(); video.currentTime = t || 0.001; });
+      await h.send({ image: video });
+      progresso(100 * t / video.duration);
+    }
+    await salvar(nome, normalizar(gravacao), 'video');
+  } catch (e) { dizer(msgErro(e), true); }
+  // Descarta o vídeo.
+  gravacao = null;
+  video.onerror = video.onloadeddata = video.onseeked = null;
+  video.removeAttribute('src');
+  video.load();
+  URL.revokeObjectURL(url);
+  progresso(0);
+  limparTela();
+  sobrepor('Vídeo descartado');
+  ocupar(false);
+};
+
+function atualizarLista() {
+  const contagem = new Map<string, number>();
+  for (const a of banco.listar()) contagem.set(a.sinal, (contagem.get(a.sinal) ?? 0) + 1);
+  const nomes = [...contagem.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+  el('lista').replaceChildren(...nomes.map(nome => {
+    const li = document.createElement('li'), texto = document.createElement('span'), apagar = document.createElement('button');
+    const n = contagem.get(nome)!;
+    texto.textContent = `${nome} (${n} ${n > 1 ? 'gravações' : 'gravação'})`;
+    apagar.textContent = 'Apagar';
+    apagar.setAttribute('aria-label', `Apagar ${nome}`);
+    apagar.onclick = async () => {
+      if (!confirm(`Apagar todas as gravações de "${nome}"?`)) return;
+      await banco.apagarSinal(nome);
+      atualizarLista();
+      dizer(`"${nome}" apagado.`);
+      campo('nome').focus();
+    };
+    li.append(texto, apagar);
+    return li;
+  }));
+  if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum ainda.'; el('lista').append(li); }
+
+  const atual = alvo.value;
+  alvo.replaceChildren(...nomes.map(n => new Option(n, n)));
+  if (nomes.includes(atual)) alvo.value = atual;
+  botao('btExp').disabled = !nomes.length;
+  atualizarBotoes();
+  animarModelo();
+}
+
+botao('btExp').onclick = () => {
+  const url = URL.createObjectURL(new Blob([banco.exportar()], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'sinais.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+botao('btImp').onclick = () => campo('imp').click();
+campo('imp').onchange = async () => {
+  const arquivo = campo('imp').files?.[0];
+  campo('imp').value = '';
+  if (!arquivo) return;
+  try { dizer(`${await banco.importar(await arquivo.text())} gravações importadas.`); }
+  catch { dizer('Esse arquivo não é um JSON do Espelho de Sinais.', true); }
+  atualizarLista();
+};
+
+// Praticar -------------------------------------------------------------------
+
+const NOMES = { cfg: 'Forma da mão', ori: 'Orientação', loc: 'Local', mov: 'Movimento', exp: 'Expressão' } as const;
+const DICAS = {
+  cfg: 'Olhe a posição dos dedos.',
+  ori: 'Olhe para onde a palma está virada.',
+  loc: 'Olhe onde a mão fica em relação ao corpo.',
+  mov: 'Olhe o caminho que a mão faz.',
+} as const;
+
+botao('btTent').onclick = async () => {
+  const sinal = alvo.value;
+  el('res').hidden = true;
+  const q = await capturar();
+  if (!q) { dizer(SEM_MAOS, true); return; }
+  dizer('Tentativa comparada e descartada.');
+  mostrar(avaliar([...banco.listar()], q, sinal), sinal);
+};
+
+function mostrar({ resultado: r, melhor }: Avaliacao, sinal: string) {
+  el('res').hidden = false;
+  el('medidas').replaceChildren();
+  if (!r || !melhor) { el('veredito').textContent = 'Não deu para comparar'; el('dica').textContent = ''; return; }
+  const minimo = Number(campo('rigor').value), ok = r.total >= minimo && melhor.sinal === sinal;
+  el('veredito').textContent = `${ok ? '✓ Acertou!' : '↻ Quase, tente de novo.'} Nota ${r.total}`;
+  el('veredito').style.color = ok ? 'var(--ok)' : 'var(--bad)';
+  for (const k of Object.keys(NOMES) as (keyof typeof NOMES)[]) {
+    const v = r[k];
+    if (v === null) continue;
+    const linha = document.createElement('div');
+    linha.className = 'medida';
+    linha.innerHTML = `<span>${NOMES[k]}</span><span class="trilho"><i class="${v < 45 ? 'b' : v < 65 ? 'm' : ''}" style="width:${v}%"></i></span><b>${v}</b>`;
+    el('medidas').append(linha);
+  }
+  const pior = (Object.keys(DICAS) as (keyof typeof DICAS)[]).sort((a, b) => r[a] - r[b])[0];
+  el('dica').textContent = ok ? '' : !r.maos ? 'Confira se o sinal usa uma ou duas mãos.'
+    : melhor.sinal !== sinal && melhor.total >= minimo ? `Ficou mais parecido com "${melhor.sinal}".` : DICAS[pior];
+}
+
+/** Repete a primeira gravação do sinal como esqueleto, espelhada como a câmera. */
+function animarModelo() {
+  cancelAnimationFrame(animacao);
+  const { width: w, height: h } = modelo;
+  ctxModelo.clearRect(0, 0, w, h);
+  const quadros = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
+  if (!quadros || el('pP').hidden) return;
+  const total = quadros[quadros.length - 1].t + 600, t0 = performance.now();
+  const passo = () => {
+    const t = (performance.now() - t0) % total;
+    let i = 0;
+    while (i < quadros.length - 1 && quadros[i + 1].t <= t) i++;
+    ctxModelo.clearRect(0, 0, w, h);
+    desenhar(ctxModelo, quadros[i], p => [w / 2 - p[0] * 0.115, 165 + p[1] * 0.115]);
+    animacao = requestAnimationFrame(passo);
+  };
+  passo();
+}
+
+alvo.onchange = () => { el('res').hidden = true; animarModelo(); };
+campo('rigor').oninput = () => { el('rigorV').textContent = campo('rigor').value; };
+campo('soPontos').onchange = () => { video.style.opacity = campo('soPontos').checked ? '0' : '1'; };
+
+// Abas -----------------------------------------------------------------------
+
+function trocarAba(k: 'G' | 'P') {
+  for (const i of ['G', 'P'] as const) {
+    const ativa = i === k;
+    el(`t${i}`).setAttribute('aria-selected', String(ativa));
+    el(`t${i}`).tabIndex = ativa ? 0 : -1;
+    el(`p${i}`).hidden = !ativa;
+  }
+  animarModelo();
+}
+el('tG').onclick = () => trocarAba('G');
+el('tP').onclick = () => trocarAba('P');
+document.querySelector<HTMLElement>('[role=tablist]')!.onkeydown = e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const k = el('pG').hidden ? 'G' : 'P';
+  trocarAba(k);
+  el(`t${k}`).focus();
+};
+
+await banco.abrir();
+atualizarLista();

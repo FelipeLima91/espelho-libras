@@ -1,0 +1,43 @@
+# Espelho de Sinais
+
+Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite, TypeScript estrito, sem framework.
+
+## Comandos
+
+- `npm run dev`: servidor local (copia o MediaPipe para `public/mediapipe/` antes)
+- `npm test`: testes do núcleo
+- `npm run build`: checagem de tipos e build. Rode junto com os testes antes de concluir uma mudança.
+
+## Arquitetura
+
+- `src/core.ts`: normalização, medidas e comparação. Puro: sem DOM e sem MediaPipe.
+- `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
+- `src/banco.ts`: IndexedDB, exportação e importação.
+- `src/desenho.ts`: esqueleto no canvas.
+- `src/main.ts`: interface.
+
+Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
+
+## Como a comparação funciona
+
+- Origem no meio dos ombros; 1000 = largura dos ombros. Mudar isso, ou a lista de pontos, quebra as gravações existentes: suba `versao` no JSON e escreva a migração.
+- `d` e `e` são a mão direita e a esquerda da pessoa, não da tela.
+- DTW alinha ritmos diferentes. Depois sai uma nota para cada parâmetro da Libras: configuração (`cfg`), orientação (`ori`), local (`loc`), movimento (`mov`) e expressão (`exp`).
+- `total` mistura a média e o pior parâmetro, porque um parâmetro errado já muda o sinal.
+- `exp` é experimental e não entra em `total`.
+- `TOLERANCIA` foi ajustada com dados sintéticos. Só mude com base em gravações reais e registre o motivo no commit.
+
+## Regras
+
+- Nunca salvar nem enviar vídeo ou imagem. Só pontos.
+- Nunca versionar gravações de pessoas.
+- Nada depende de som. Todo aviso é visual, com texto e não só cor.
+- Interface em português simples, acessível por teclado, WCAG 2.1 AA. Não usar travessões nos textos.
+- Não inventar nem descrever sinais de Libras. Os sinais vêm de gravações de pessoas surdas fluentes.
+- A concepção do jogo é do Felipe. Ofereça ideias, mas não decida mecânica, personagem ou conteúdo sem perguntar.
+
+## Limites conhecidos
+
+- Reconhece sinais isolados, não frases.
+- O rastreio falha com pouca luz, mãos cruzadas ou mão na frente do rosto.
+- `@mediapipe/holistic` é o pacote antigo do Google, usado porque já traz os modelos. O atual é `@mediapipe/tasks-vision`; trocar exige conferir os índices dos pontos.

@@ -1,0 +1,27 @@
+{
+  "name": "espelho-libras",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "mediapipe": "node scripts/copiar-mediapipe.mjs",
+    "predev": "npm run mediapipe",
+    "dev": "vite",
+    "prebuild": "npm run mediapipe",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mediapipe/holistic": "0.5.1675471629"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

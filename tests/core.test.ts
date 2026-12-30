@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, type Quadro, type Resultado } from '../src/core';
+
+/** Gerador de sinais sintéticos, com ruído repetível. */
+const PROP = 4 / 3;
+let semente = 1;
+const ruido = () => (semente = semente * 16807 % 2147483647) / 2147483647 - 0.5;
+type P = { x: number; y: number; z: number };
+
+/** dedos: 0 aberto, 1 fechado (polegar ao mínimo). */
+function mao(cx: number, cy: number, dedos: number[], giro: number, lado: number, tam: number): P[] {
+  const pts = [[0, 0, 0]], base = [[-0.35, -0.25], [-0.3, -0.95], [0, -1], [0.25, -0.92], [0.45, -0.8]];
+  for (let f = 0; f < 5; f++) for (let k = 0; k < 4; k++) {
+    const l = (f ? 0.27 : 0.3) * k, c = dedos[f];
+    pts.push([base[f][0] + (f ? 0 : -0.5 * l * (1 - c)), base[f][1] - l * (1 - 1.7 * c) * (f ? 1 : 0.6), -Math.sin(c * Math.PI) * l * 0.8]);
+  }
+  const C = Math.cos(giro), S = Math.sin(giro), r = () => ruido() * 0.002;
+  return pts.map(([px, y, z]) => { const x = px * lado; return { x: (cx + (x * C - y * S) * tam + r()) / PROP, y: cy + (x * S + y * C) * tam + r(), z: (z * tam + r()) / PROP }; });
+}
+
+interface Opcoes { dedos?: number[]; giro?: number; dy?: number; caminho?: 'h' | 'v'; duas?: boolean; n?: number; escala?: number; desloca?: number; some?: [number, number] }
+function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas = false, n = 60, escala = 1, desloca = 0, some }: Opcoes = {}): Quadro[] | null {
+  const pt = (x: number, y: number): [number, number] => [0.667 + (x - 0.667) * escala + desloca, 0.5 + (y - 0.5) * escala];
+  const corpo: Record<number, [number, number]> = { 11: [0.8, 0.55], 12: [0.53, 0.55], 13: [0.85, 0.75], 14: [0.48, 0.75], 15: [0.8, 0.8], 16: [0.5, 0.6] };
+  return normalizar(Array.from({ length: n }, (_, i) => {
+    const a = i / (n - 1) * 2 * Math.PI, mx = caminho === 'h' ? 0.1 * Math.sin(a) : 0, my = caminho === 'v' ? 0.12 * Math.sin(a) : 0;
+    const visivel = !some || i < some[0] || i >= some[1];
+    return lerQuadro({
+      poseLandmarks: Array.from({ length: 33 }, (_, k) => { const [x, y] = pt(...(corpo[k] ?? [0.667, 0.3])); return { x: x / PROP, y, z: 0 }; }),
+      rightHandLandmarks: visivel ? mao(...pt(0.5 + mx, 0.6 + dy + my), dedos, giro, 1, 0.09 * escala) : undefined,
+      leftHandLandmarks: duas ? mao(...pt(0.84 - mx, 0.6 + dy + my), dedos, -giro, -1, 0.09 * escala) : undefined,
+      faceLandmarks: Array.from({ length: 468 }, (_, k) => ({ x: (0.667 + Math.sin(k * 7) * 0.06) / PROP, y: 0.3 + Math.cos(k * 3) * 0.08, z: 0 })),
+    }, i * 33, PROP);
+  }));
+}
+
+const modelo = sinal()!;
+const contra = (o: Opcoes) => comparar(modelo, sinal(o)!)!;
+const pior = (r: Resultado) => (['cfg', 'ori', 'loc', 'mov'] as const).toSorted((a, b) => r[a] - r[b])[0];
+
+describe('comparar', () => {
+  it('aceita o mesmo sinal, mesmo mais lento, menor e fora do centro', () => {
+    expect(contra({}).total).toBeGreaterThan(85);
+    expect(contra({ n: 100, escala: 0.7, desloca: 0.1 }).total).toBeGreaterThan(80);
+  });
+  it.each<[string, Opcoes, string]>([
+    ['forma da mão', { dedos: [1, 1, 1, 1, 1] }, 'cfg'],
+    ['orientação', { giro: Math.PI / 2 }, 'ori'],
+    ['local', { dy: -0.25 }, 'loc'],
+    ['movimento', { caminho: 'v' }, 'mov'],
+  ])('reprova e aponta erro de %s', (_, o, esperado) => {
+    const r = contra(o);
+    expect(pior(r)).toBe(esperado);
+    expect(r.total).toBeLessThan(65);
+  });
+  it('reprova uso de duas mãos quando o sinal usa uma', () => {
+    const r = contra({ duas: true });
+    expect(r.maos).toBe(false);
+    expect(r.total).toBeLessThanOrEqual(40);
+  });
+  it('aceita canhoto', () => expect(comparar(modelo, espelhar(sinal()!))!.total).toBeGreaterThan(85));
+});
+
+describe('normalizar', () => {
+  it('recusa gravação sem mãos ou curta demais', () => {
+    expect(sinal({ some: [0, 60] })).toBeNull();
+    expect(sinal({ n: 4 })).toBeNull();
+  });
+  it('tolera sumiço curto da mão e corta em sumiço longo', () => {
+    expect(sinal({ some: [30, 36] })).toHaveLength(60);
+    expect(sinal({ some: [10, 30] })).toHaveLength(30);
+  });
+});
+
+it('avaliar aponta o sinal mais parecido', () => {
+  const indicador: Opcoes = { dedos: [1, 0, 1, 1, 1], caminho: 'v' };
+  const r = avaliar([{ sinal: 'a', quadros: modelo }, { sinal: 'b', quadros: sinal(indicador)! }], sinal(indicador)!, 'a');
+  expect(r.melhor?.sinal).toBe('b');
+  expect(r.resultado!.total).toBeLessThan(65);
+});
+
+it('amostraValida recusa dados quebrados', () => {
+  const a = { id: '1', sinal: 'casa', origem: 'camera', data: '2026-12-30', quadros: modelo };
+  expect(amostraValida(a)).toBe(true);
+  expect(amostraValida({ ...a, quadros: [{ t: 0 }] })).toBe(false);
+  expect(amostraValida(null)).toBe(false);
+});

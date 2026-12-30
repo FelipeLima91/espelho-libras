@@ -1,0 +1,38 @@
+# Espelho de Sinais
+
+Protótipo de reconhecimento de sinais de Libras para um jogo educativo. A câmera acompanha mãos, rosto e braços, salva só os pontos do movimento e compara a tentativa com um modelo gravado.
+
+O vídeo nunca é salvo nem enviado. Tudo roda no navegador.
+
+## Rodar
+
+Precisa de Node 22 ou mais novo e do Chrome.
+
+```bash
+npm install
+npm run dev
+```
+
+Abra o endereço que aparecer. A câmera só funciona em `localhost` ou HTTPS.
+
+## Usar
+
+1. **Gravar modelo:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
+2. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
+3. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
+
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Abre o app para desenvolvimento |
+| `npm test` | Testa o núcleo de comparação |
+| `npm run build` | Confere os tipos e gera `dist/` |
+
+## Situação
+
+Testado com sinais sintéticos e com dois gestos reais em vídeo. Ainda não foi calibrado com Libras nem com pessoas diferentes, então as notas são provisórias. Os próximos passos estão em [docs/proximos-passos.md](docs/proximos-passos.md).
+
+## Privacidade
+
+Pontos de rosto e mãos podem ser dados pessoais. Peça autorização a quem gravar e, no caso de crianças, aos responsáveis. O `.gitignore` bloqueia vídeos e exportações `sinais*.json`.

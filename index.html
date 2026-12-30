@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espelho de Sinais</title>
+</head>
+<body>
+<header><h1>Espelho de Sinais</h1><p>O vídeo aparece na tela, mas só os pontos do movimento são guardados.</p></header>
+<main>
+<section aria-label="Câmera">
+  <div class="palco" id="palco">
+    <video id="video" playsinline muted></video><canvas id="tela"></canvas>
+    <div id="sobre">Ligue a câmera ou abra um vídeo</div><div id="barra"></div>
+  </div>
+  <div class="lin">
+    <button class="p" id="btCam">Ligar câmera</button>
+    <button id="btArq">Extrair pontos de um vídeo</button>
+    <input type="file" id="arq" accept="video/*" hidden>
+    <label><input type="checkbox" id="soPontos"> Mostrar só os pontos</label>
+  </div>
+  <p id="status" role="status"></p>
+</section>
+<section aria-label="Atividade">
+  <div role="tablist" aria-label="Modo">
+    <button role="tab" id="tG" aria-controls="pG" aria-selected="true">Gravar modelo</button>
+    <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1">Praticar</button>
+  </div>
+  <div id="pG" role="tabpanel" aria-labelledby="tG">
+    <div class="card">
+      <label for="nome">Nome do sinal</label>
+      <div class="lin"><input type="text" id="nome" autocomplete="off" placeholder="Ex.: casa"><button class="p" id="btGrav" disabled>Gravar</button></div>
+      <p class="mut">Grave o mesmo sinal 3 vezes ou mais, de preferência com pessoas diferentes.</p>
+    </div>
+    <div class="card">
+      <h2>Sinais guardados</h2><ul id="lista"></ul>
+      <div class="lin"><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button><input type="file" id="imp" accept="application/json,.json" hidden></div>
+    </div>
+  </div>
+  <div id="pP" role="tabpanel" aria-labelledby="tP" hidden>
+    <div class="card">
+      <label for="alvo">Sinal para praticar</label>
+      <div class="lin"><select id="alvo"></select><button class="p" id="btTent" disabled>Fazer o sinal</button></div>
+      <p class="mut">Modelo gravado, repetindo:</p>
+      <canvas id="modelo" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal modelo"></canvas>
+      <div style="margin-top:12px"><label for="rigor">Nota mínima para acertar: <span id="rigorV">65</span></label><input type="range" id="rigor" min="40" max="90" value="65"></div>
+    </div>
+    <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p></div>
+  </div>
+</section>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
