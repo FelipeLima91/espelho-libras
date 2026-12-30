@@ -13,6 +13,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/core.ts`: normalização, medidas e comparação. Puro: sem DOM e sem MediaPipe.
 - `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
 - `src/banco.ts`: IndexedDB, exportação e importação.
+- `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
 - `src/desenho.ts`: esqueleto no canvas.
 - `src/main.ts`: interface.
 
@@ -31,6 +32,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 
 - Nunca salvar nem enviar vídeo ou imagem. Só pontos.
 - Nunca versionar gravações de pessoas.
+- Os pontos só vão para o banco quando a pessoa toca em Enviar. Toda tabela tem RLS. A chave secreta do Supabase nunca entra no código.
 - Nada depende de som. Todo aviso é visual, com texto e não só cor.
 - Interface em português simples, acessível por teclado, WCAG 2.1 AA. Não usar travessões nos textos.
 - Não inventar nem descrever sinais de Libras. Os sinais vêm de gravações de pessoas surdas fluentes.

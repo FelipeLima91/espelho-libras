@@ -1,6 +1,7 @@
 import './style.css';
 import * as banco from './banco';
 import { avaliar, lerQuadro, normalizar, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar } from './rastreador';
 
@@ -25,6 +26,7 @@ let rodando = false;
 let ocupado = false; // contagem, gravação ou extração em andamento
 let gravacao: QuadroBruto[] | null = null;
 let animacao = 0;
+let logado = false;
 
 const espera = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 const msgErro = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -196,7 +198,8 @@ function atualizarLista() {
     apagar.textContent = 'Apagar';
     apagar.setAttribute('aria-label', `Apagar ${nome}`);
     apagar.onclick = async () => {
-      if (!confirm(`Apagar todas as gravações de "${nome}"?`)) return;
+      if (!confirm(`Apagar todas as gravações de "${nome}" ${logado ? 'deste aparelho e do banco' : 'deste aparelho'}?`)) return;
+      if (logado) try { await nuvem.apagarSinal(nome); } catch (e) { dizer(`Nada foi apagado. ${msgErro(e)}`, true); return; }
       await banco.apagarSinal(nome);
       atualizarLista();
       dizer(`"${nome}" apagado.`);
@@ -232,6 +235,44 @@ campo('imp').onchange = async () => {
   catch { dizer('Esse arquivo não é um JSON do Espelho de Sinais.', true); }
   atualizarLista();
 };
+
+// Conta e envio --------------------------------------------------------------
+
+function dizerConta(t: string, erro = false) { el('stConta').textContent = t; el('stConta').className = erro ? 'erro' : ''; }
+
+async function atualizarConta() {
+  const email = await nuvem.conta();
+  logado = !!email;
+  el('fConta').hidden = logado;
+  el('logado').hidden = !logado;
+  el('quem').textContent = email ?? '';
+}
+
+/** Trava o botão durante a ação e mostra o erro, se houver. */
+async function comConta(id: string, acao: () => Promise<void>) {
+  botao(id).disabled = true;
+  try { await acao(); } catch (e) { dizerConta(msgErro(e), true); }
+  botao(id).disabled = false;
+}
+
+el<HTMLFormElement>('fConta').onsubmit = e => {
+  e.preventDefault();
+  void comConta('btEntrar', async () => {
+    dizerConta('Entrando.');
+    await nuvem.entrar(campo('email').value.trim(), campo('senha').value);
+    campo('senha').value = '';
+    await atualizarConta();
+    dizerConta('Conta aberta.');
+    botao('btEnviar').focus();
+  });
+};
+botao('btSair').onclick = () => comConta('btSair', async () => { await nuvem.sair(); await atualizarConta(); dizerConta('Você saiu.'); campo('email').focus(); });
+botao('btEnviar').onclick = () => comConta('btEnviar', async () => {
+  if (!banco.listar().length) { dizerConta('Nenhuma gravação neste aparelho ainda.'); return; }
+  dizerConta('Enviando.');
+  const n = await nuvem.enviar(banco.listar(), pct => dizerConta(`Enviando: ${Math.round(pct)}%`));
+  dizerConta(n ? `Pronto. Gravações enviadas: ${n}.` : 'Tudo já estava no banco.');
+});
 
 // Praticar -------------------------------------------------------------------
 
@@ -317,3 +358,4 @@ document.querySelector<HTMLElement>('[role=tablist]')!.onkeydown = e => {
 
 await banco.abrir();
 atualizarLista();
+atualizarConta().catch(e => dizerConta(msgErro(e), true));

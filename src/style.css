@@ -15,7 +15,7 @@ main{max-width:1240px;margin:auto;padding:12px 24px 40px;display:grid;grid-templ
 #sobre.num{font-size:140px;text-shadow:0 4px 24px #000}
 .palco.gravando{outline:8px solid var(--ac2);outline-offset:-8px}
 #barra{position:absolute;left:0;bottom:0;height:12px;background:var(--ac2);width:0}
-button,select,input[type=text]{font:inherit;min-height:46px;border-radius:10px;border:2px solid var(--ac);padding:8px 16px;background:#fff;color:var(--ink)}
+button,select,input[type=text],input[type=password]{font:inherit;min-height:46px;border-radius:10px;border:2px solid var(--ac);padding:8px 16px;background:#fff;color:var(--ink)}
 button{cursor:pointer;color:var(--ac);font-weight:650}
 button.p{background:var(--ac);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -23,6 +23,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .lin{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .lin>input[type=text],.lin>select{flex:1;min-width:150px}
 label{font-weight:600}
+#fConta{display:grid;gap:6px}
+#fConta input{width:100%}
+#fConta button{margin-top:8px}
+#stConta{font-weight:600}
+#stConta.erro{color:var(--bad)}
 [role=tablist]{display:flex;gap:8px;margin-bottom:16px}
 [role=tab]{flex:1}
 [role=tab][aria-selected=true]{background:var(--ac);color:#fff}

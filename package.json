@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mediapipe/holistic": "0.5.1675471629"
+    "@mediapipe/holistic": "0.5.1675471629",
+    "@supabase/supabase-js": "^2.121.0"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

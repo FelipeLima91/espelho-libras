@@ -2,7 +2,7 @@
 
 Protótipo de reconhecimento de sinais de Libras para um jogo educativo. A câmera acompanha mãos, rosto e braços, salva só os pontos do movimento e compara a tentativa com um modelo gravado.
 
-O vídeo nunca é salvo nem enviado. Tudo roda no navegador.
+O vídeo nunca é salvo nem enviado. O rastreio roda no navegador. Os pontos só saem do aparelho se a pessoa entrar na conta e tocar em **Enviar gravações**.
 
 ## Rodar
 
@@ -17,7 +17,7 @@ Abra o endereço que aparecer. A câmera só funciona em `localhost` ou HTTPS.
 
 ## No celular
 
-A cada push na `main`, o app é publicado em https://felipelima91.github.io/espelho-libras/. As gravações ficam só no navegador do aparelho: exporte o JSON para não perder.
+A cada push na `main`, o app é publicado em https://felipelima91.github.io/espelho-libras/. As gravações ficam só no navegador do aparelho: envie ao banco ou exporte o JSON para não perder.
 
 ## Usar
 

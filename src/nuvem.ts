@@ -1,0 +1,63 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Amostra } from './core';
+
+/**
+ * Cópia das gravações no Supabase. Só pontos, e só quando a pessoa toca em Enviar.
+ * A chave é a pública: quem protege os dados são as regras em supabase/migrations.
+ * A biblioteca só é baixada quando alguém usa a conta.
+ */
+const URL_BANCO = 'https://jxludrzkaybnmwrxcacq.supabase.co';
+const CHAVE_PUBLICA = 'sb_publishable_BV01vqvL1V9OeODF6DikXQ_DDucoznX';
+const SESSAO = 'espelho-sinais-conta';
+const VERSAO = 1;
+
+let cliente: Promise<SupabaseClient> | null = null;
+const conectar = () => cliente ??= import('@supabase/supabase-js')
+  .then(m => m.createClient(URL_BANCO, CHAVE_PUBLICA, { auth: { storageKey: SESSAO, detectSessionInUrl: false } }))
+  .catch(() => { cliente = null; throw new Error('Sem conexão com o banco. Confira a internet.'); });
+
+function traduzir(e: { message: string; code?: string }): Error {
+  if (e.code === 'invalid_credentials') return new Error('E-mail ou senha incorretos.');
+  if (e.code === '42501') return new Error('Esta conta ainda não tem autorização para enviar.');
+  if (/fetch|network/i.test(e.message)) return new Error('Sem conexão com o banco. Confira a internet.');
+  return new Error(`O banco recusou: ${e.message}`);
+}
+
+/** E-mail da conta aberta neste aparelho, ou null. */
+export async function conta(): Promise<string | null> {
+  try { if (!localStorage.getItem(SESSAO)) return null; } catch { return null; }
+  const { data } = await (await conectar()).auth.getSession();
+  return data.session?.user.email ?? null;
+}
+
+export async function entrar(email: string, password: string): Promise<void> {
+  const { error } = await (await conectar()).auth.signInWithPassword({ email, password });
+  if (error) throw traduzir(error);
+}
+
+/** Sai só deste aparelho. */
+export async function sair(): Promise<void> {
+  await (await conectar()).auth.signOut({ scope: 'local' });
+}
+
+/** Envia o que ainda não está no banco e devolve quantas gravações foram. Repetir não duplica. */
+export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: number) => void): Promise<number> {
+  const tabela = (await conectar()).from('gravacoes');
+  const { data, error } = await tabela.select('id');
+  if (error) throw traduzir(error);
+  const ja = new Set(data.map(l => l.id as string));
+  const novas = amostras.filter(a => !ja.has(a.id));
+  for (const [i, a] of novas.entries()) {
+    const { error: falha } = await tabela.upsert(
+      { id: a.id, sinal: a.sinal, origem: a.origem, data: a.data, versao: VERSAO, quadros: a.quadros },
+      { onConflict: 'dono,id', ignoreDuplicates: true });
+    if (falha) throw traduzir(falha);
+    aoAvancar(100 * (i + 1) / novas.length);
+  }
+  return novas.length;
+}
+
+export async function apagarSinal(sinal: string): Promise<void> {
+  const { error } = await (await conectar()).from('gravacoes').delete().eq('sinal', sinal);
+  if (error) throw traduzir(error);
+}
