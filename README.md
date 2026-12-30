@@ -2,7 +2,7 @@
 
 Protótipo de reconhecimento de sinais de Libras para um jogo educativo. A câmera acompanha mãos, rosto e braços, salva só os pontos do movimento e compara a tentativa com um modelo gravado.
 
-O vídeo nunca é salvo nem enviado. O rastreio roda no navegador. Os pontos só saem do aparelho se a pessoa entrar na conta e tocar em **Enviar gravações**.
+O vídeo nunca é salvo nem enviado. O rastreio roda no navegador. Os pontos só saem do aparelho se a pessoa tocar em **Enviar gravações**.
 
 ## Rodar
 
@@ -20,6 +20,8 @@ Abra o endereço que aparecer. A câmera só funciona em `localhost` ou HTTPS.
 A cada push na `main`, o app é publicado em https://felipelima91.github.io/espelho-libras/. As gravações ficam só no navegador do aparelho: envie ao banco ou exporte o JSON para não perder.
 
 ## Usar
+
+Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authentication > Users.
 
 1. **Gravar modelo:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
 2. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.

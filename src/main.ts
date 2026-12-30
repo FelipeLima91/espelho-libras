@@ -26,7 +26,6 @@ let rodando = false;
 let ocupado = false; // contagem, gravação ou extração em andamento
 let gravacao: QuadroBruto[] | null = null;
 let animacao = 0;
-let logado = false;
 
 const espera = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 const msgErro = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -44,7 +43,7 @@ function atualizarBotoes() {
   const livre = !!fluxo && !ocupado;
   botao('btGrav').disabled = !livre;
   botao('btTent').disabled = !livre || !banco.listar().length;
-  botao('btArq').disabled = botao('btCam').disabled = ocupado;
+  botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
 }
 function ocupar(sim: boolean) { ocupado = sim; atualizarBotoes(); }
@@ -198,8 +197,8 @@ function atualizarLista() {
     apagar.textContent = 'Apagar';
     apagar.setAttribute('aria-label', `Apagar ${nome}`);
     apagar.onclick = async () => {
-      if (!confirm(`Apagar todas as gravações de "${nome}" ${logado ? 'deste aparelho e do banco' : 'deste aparelho'}?`)) return;
-      if (logado) try { await nuvem.apagarSinal(nome); } catch (e) { dizer(`Nada foi apagado. ${msgErro(e)}`, true); return; }
+      if (!confirm(`Apagar todas as gravações de "${nome}" deste aparelho e do banco?`)) return;
+      try { await nuvem.apagarSinal(nome); } catch (e) { dizer(`Nada foi apagado. ${msgErro(e)}`, true); return; }
       await banco.apagarSinal(nome);
       atualizarLista();
       dizer(`"${nome}" apagado.`);
@@ -236,42 +235,48 @@ campo('imp').onchange = async () => {
   atualizarLista();
 };
 
-// Conta e envio --------------------------------------------------------------
+// Login e envio --------------------------------------------------------------
 
-function dizerConta(t: string, erro = false) { el('stConta').textContent = t; el('stConta').className = erro ? 'erro' : ''; }
+function avisar(id: 'stConta' | 'stEnvio', t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
 
-async function atualizarConta() {
+/** Mostra o app se há conta aberta; senão, a tela de login. O banco é protegido pelas regras dele, não por esta tela. */
+async function escolherTela() {
   const email = await nuvem.conta();
-  logado = !!email;
-  el('fConta').hidden = logado;
-  el('logado').hidden = !logado;
+  el('login').hidden = !!email;
+  el('app').hidden = !email;
+  el('fConta').hidden = false;
   el('quem').textContent = email ?? '';
+  avisar('stConta', '');
+  avisar('stEnvio', '');
 }
 
 /** Trava o botão durante a ação e mostra o erro, se houver. */
-async function comConta(id: string, acao: () => Promise<void>) {
+async function comBotao(id: string, aviso: 'stConta' | 'stEnvio', acao: () => Promise<void>) {
   botao(id).disabled = true;
-  try { await acao(); } catch (e) { dizerConta(msgErro(e), true); }
+  try { await acao(); } catch (e) { avisar(aviso, msgErro(e), true); }
   botao(id).disabled = false;
 }
 
 el<HTMLFormElement>('fConta').onsubmit = e => {
   e.preventDefault();
-  void comConta('btEntrar', async () => {
-    dizerConta('Entrando.');
+  void comBotao('btEntrar', 'stConta', async () => {
+    avisar('stConta', 'Entrando.');
     await nuvem.entrar(campo('email').value.trim(), campo('senha').value);
     campo('senha').value = '';
-    await atualizarConta();
-    dizerConta('Conta aberta.');
-    botao('btEnviar').focus();
+    await escolherTela();
+    botao('btCam').focus();
   });
 };
-botao('btSair').onclick = () => comConta('btSair', async () => { await nuvem.sair(); await atualizarConta(); dizerConta('Você saiu.'); campo('email').focus(); });
-botao('btEnviar').onclick = () => comConta('btEnviar', async () => {
-  if (!banco.listar().length) { dizerConta('Nenhuma gravação neste aparelho ainda.'); return; }
-  dizerConta('Enviando.');
-  const n = await nuvem.enviar(banco.listar(), pct => dizerConta(`Enviando: ${Math.round(pct)}%`));
-  dizerConta(n ? `Pronto. Gravações enviadas: ${n}.` : 'Tudo já estava no banco.');
+botao('btSair').onclick = async () => {
+  if (fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); }
+  await comBotao('btSair', 'stEnvio', async () => { await nuvem.sair(); await escolherTela(); avisar('stConta', 'Você saiu.'); campo('email').focus(); });
+  atualizarBotoes();
+};
+botao('btEnviar').onclick = () => comBotao('btEnviar', 'stEnvio', async () => {
+  if (!banco.listar().length) { avisar('stEnvio', 'Nenhuma gravação neste aparelho ainda.'); return; }
+  avisar('stEnvio', 'Enviando.');
+  const n = await nuvem.enviar(banco.listar(), pct => avisar('stEnvio', `Enviando: ${Math.round(pct)}%`));
+  avisar('stEnvio', n ? `Pronto. Gravações enviadas: ${n}.` : 'Tudo já estava no banco.');
 });
 
 // Praticar -------------------------------------------------------------------
@@ -358,4 +363,4 @@ document.querySelector<HTMLElement>('[role=tablist]')!.onkeydown = e => {
 
 await banco.abrir();
 atualizarLista();
-atualizarConta().catch(e => dizerConta(msgErro(e), true));
+escolherTela().catch(e => { el('fConta').hidden = false; avisar('stConta', msgErro(e), true); });

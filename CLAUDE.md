@@ -15,7 +15,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/banco.ts`: IndexedDB, exportação e importação.
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
 - `src/desenho.ts`: esqueleto no canvas.
-- `src/main.ts`: interface.
+- `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta.
 
 Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 

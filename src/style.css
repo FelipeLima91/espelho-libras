@@ -26,8 +26,8 @@ label{font-weight:600}
 #fConta{display:grid;gap:6px}
 #fConta input{width:100%}
 #fConta button{margin-top:8px}
-#stConta{font-weight:600}
-#stConta.erro{color:var(--bad)}
+#stConta,#stEnvio{font-weight:600}
+#stConta.erro,#stEnvio.erro{color:var(--bad)}
 [role=tablist]{display:flex;gap:8px;margin-bottom:16px}
 [role=tab]{flex:1}
 [role=tab][aria-selected=true]{background:var(--ac);color:#fff}
@@ -46,3 +46,5 @@ li button{min-height:44px;padding:4px 12px}
 .mut{color:var(--mut);font-size:15px}
 [hidden]{display:none!important}
 input[type=range]{width:100%;accent-color:var(--ac);height:32px}
+.login{display:block;max-width:460px}
+.conta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}

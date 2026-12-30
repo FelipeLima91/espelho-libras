@@ -7,7 +7,19 @@
 </head>
 <body>
 <header><h1>Espelho de Sinais</h1><p>O vídeo aparece na tela, mas só os pontos do movimento são guardados.</p></header>
-<main>
+<main id="login" class="login">
+  <div class="card">
+    <h2>Entrar</h2>
+    <form id="fConta" hidden>
+      <label for="email">E-mail</label><input type="text" inputmode="email" id="email" autocomplete="username" autocapitalize="none" required>
+      <label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" required>
+      <button class="p" id="btEntrar">Entrar</button>
+    </form>
+    <p id="stConta" role="status">Abrindo.</p>
+  </div>
+</main>
+<main id="app" hidden>
+<div class="conta"><span>Conta: <b id="quem"></b></span><button id="btSair">Sair</button></div>
 <section aria-label="Câmera">
   <div class="palco" id="palco">
     <video id="video" playsinline muted></video><canvas id="tela"></canvas>
@@ -38,16 +50,8 @@
     </div>
     <div class="card">
       <h2>Guardar no banco</h2>
-      <form id="fConta">
-        <label for="email">E-mail</label><input type="text" inputmode="email" id="email" autocomplete="username" autocapitalize="none" required>
-        <label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" required>
-        <button id="btEntrar">Entrar</button>
-      </form>
-      <div id="logado" hidden>
-        <p>Conta: <b id="quem"></b></p>
-        <div class="lin"><button class="p" id="btEnviar">Enviar gravações</button><button id="btSair">Sair</button></div>
-      </div>
-      <p id="stConta" role="status"></p>
+      <button class="p" id="btEnviar">Enviar gravações</button>
+      <p id="stEnvio" role="status"></p>
       <p class="mut">Envia só os pontos do movimento, nunca o vídeo.</p>
     </div>
   </div>
