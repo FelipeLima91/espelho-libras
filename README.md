@@ -15,6 +15,10 @@ npm run dev
 
 Abra o endereço que aparecer. A câmera só funciona em `localhost` ou HTTPS.
 
+## No celular
+
+A cada push na `main`, o app é publicado em https://felipelima91.github.io/espelho-libras/. As gravações ficam só no navegador do aparelho: exporte o JSON para não perder.
+
 ## Usar
 
 1. **Gravar modelo:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.

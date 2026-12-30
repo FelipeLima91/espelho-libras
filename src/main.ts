@@ -15,6 +15,8 @@ const ctx = tela.getContext('2d')!;
 const ctxModelo = modelo.getContext('2d')!;
 
 const DURACAO_S = 3;
+/** No celular a pessoa toca na tela e precisa de tempo para se afastar. */
+const CONTAGEM = matchMedia('(pointer: coarse)').matches ? [5, 4, 3, 2, 1] : [3, 2, 1];
 const VIDEO_MAX_S = 15;
 const SEM_MAOS = 'Não vi mãos e ombros por tempo suficiente. Afaste um pouco e melhore a luz.';
 
@@ -29,6 +31,10 @@ const msgErro = (e: unknown) => e instanceof Error ? e.message : String(e);
 const progresso = (pct: number) => { el('barra').style.width = `${pct}%`; };
 function dizer(t: string, erro = false) { el('status').textContent = t; el('status').className = erro ? 'erro' : ''; }
 function sobrepor(t: string, numero = false) { el('sobre').textContent = t; el('sobre').className = numero ? 'num' : ''; }
+/** O palco acompanha o formato do vídeo: em pé no celular, deitado no computador. */
+video.addEventListener('resize', () => {
+  if (video.videoWidth) el('palco').style.setProperty('--formato', String(video.videoWidth / video.videoHeight));
+});
 const limparTela = () => ctx.clearRect(0, 0, tela.width, tela.height);
 const espelharVideo = (sim: boolean) => { video.classList.toggle('espelhado', sim); tela.classList.toggle('espelhado', sim); };
 
@@ -85,7 +91,7 @@ botao('btCam').onclick = async () => {
   try {
     if (!navigator.mediaDevices) throw new Error('A câmera só funciona em localhost ou HTTPS.');
     await preparar();
-    fluxo = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
     video.srcObject = fluxo;
     await video.play();
     espelharVideo(true);
@@ -104,7 +110,8 @@ botao('btCam').onclick = async () => {
 /** Contagem visual e gravação dos pontos da câmera. */
 async function capturar(): Promise<Quadro[] | null> {
   ocupar(true);
-  for (const n of [3, 2, 1]) { sobrepor(String(n), true); await espera(800); }
+  el('palco').scrollIntoView({ block: 'start' });
+  for (const n of CONTAGEM) { sobrepor(String(n), true); await espera(800); }
   sobrepor('');
   el('palco').classList.add('gravando');
   gravacao = [];
