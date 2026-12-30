@@ -19,6 +19,8 @@ Abra o endereço que aparecer. A câmera só funciona em `localhost` ou HTTPS.
 
 A cada push na `main`, o app é publicado em https://felipelima91.github.io/espelho-libras/. As gravações ficam só no navegador do aparelho: envie ao banco ou exporte o JSON para não perder.
 
+No plano gratuito do GitHub, o Pages só funciona com o repositório público. Se ele ficar privado, o site sai do ar e o Pages precisa ser ligado de novo em Settings > Pages > Source > GitHub Actions.
+
 ## Usar
 
 Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authentication > Users.
