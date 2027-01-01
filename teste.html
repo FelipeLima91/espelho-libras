@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teste dos rastreadores - Espelho de Sinais</title>
+</head>
+<body>
+<header><h1>Teste dos rastreadores</h1><p>Compara qual dos dois vê melhor as mãos. Nada é guardado nem enviado.</p></header>
+<main class="teste">
+<section aria-label="Câmera">
+  <div class="duplo">
+    <figure><figcaption>Atual</figcaption><canvas id="cAtual" width="480" height="360" role="img" aria-label="Câmera com os pontos do rastreador atual"></canvas></figure>
+    <figure><figcaption>Novo</figcaption><canvas id="cNovo" width="480" height="360" role="img" aria-label="Câmera com os pontos do rastreador novo"></canvas></figure>
+  </div>
+  <video id="video" playsinline muted hidden></video>
+  <p id="contagem" aria-hidden="true"></p>
+  <fieldset><legend>Quantas mãos o sinal usa?</legend>
+    <label><input type="radio" name="maos" value="1"> Uma</label>
+    <label><input type="radio" name="maos" value="2" checked> Duas</label>
+  </fieldset>
+  <div class="lin"><button class="p" id="btCam">Ligar câmera</button><button class="p" id="btTestar" disabled>Testar por 5 segundos</button></div>
+  <p id="status" role="status"></p>
+</section>
+<section class="card" aria-labelledby="tRes">
+  <h2 id="tRes">Resultados</h2>
+  <p class="mut">Comece com as mãos já na posição. Repita o sinal até o tempo acabar.</p>
+  <table>
+    <thead><tr><th scope="col">Teste</th><th scope="col">Rastreador</th><th scope="col">Viu todas as mãos</th><th scope="col">Viu só parte</th><th scope="col">Tempo por quadro</th></tr></thead>
+    <tbody id="res"><tr><td colspan="5">Nenhum teste ainda.</td></tr></tbody>
+  </table>
+</section>
+</main>
+<script type="module" src="/src/teste.ts"></script>
+</body>
+</html>

@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@mediapipe/holistic": "0.5.1675471629",
+    "@mediapipe/tasks-vision": "1.5.0",
     "@supabase/supabase-js": "^2.121.0"
   },
   "devDependencies": {

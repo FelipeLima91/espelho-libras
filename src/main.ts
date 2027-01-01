@@ -21,7 +21,7 @@ const CONTAGEM = matchMedia('(pointer: coarse)').matches ? [5, 4, 3, 2, 1] : [3,
 const VIDEO_MAX_S = 15;
 const SEM_MAOS = 'Não vi mãos e ombros por tempo suficiente. Afaste um pouco e melhore a luz.';
 
-const PERDEU = 'O app perdeu as mãos de vista em boa parte do sinal. Tente com mais luz ou um pouco mais longe.';
+const PERDEU = 'O app perdeu as mãos de vista em boa parte do sinal. Tente com mais luz, mais longe ou com a câmera um pouco mais alta.';
 
 let fluxo: MediaStream | null = null;
 let rodando = false;

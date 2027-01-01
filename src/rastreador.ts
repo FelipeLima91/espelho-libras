@@ -5,7 +5,7 @@ interface Holistic {
   setOptions(o: Record<string, unknown>): void;
   onResults(f: (r: ResultadoHolistic) => void): void;
   initialize(): Promise<void>;
-  send(e: { image: HTMLVideoElement }): Promise<void>;
+  send(e: { image: HTMLVideoElement | HTMLCanvasElement }): Promise<void>;
   reset(): void;
 }
 declare global {

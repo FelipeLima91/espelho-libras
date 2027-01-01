@@ -48,3 +48,15 @@ li button{min-height:44px;padding:4px 12px}
 input[type=range]{width:100%;accent-color:var(--ac);height:32px}
 .login{display:block;max-width:460px}
 .conta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+main.teste{display:block}
+.duplo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duplo figure{margin:0}
+.duplo figcaption{font-weight:700;margin-bottom:4px}
+.duplo canvas{width:100%;background:#0f191e;border-radius:10px;display:block;transform:scaleX(-1)}
+#contagem{min-height:40px;margin:10px 0 0;font-size:28px;font-weight:750;text-align:center}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:6px 14px 12px;margin:12px 0 0}
+legend{font-weight:600}
+fieldset label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:20px}
+.teste .card{margin-top:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
