@@ -45,3 +45,7 @@ Testado com sinais sintéticos e com dois gestos reais em vídeo. Ainda não foi
 ## Privacidade
 
 Pontos de rosto e mãos podem ser dados pessoais. Peça autorização a quem gravar e, no caso de crianças, aos responsáveis. O `.gitignore` bloqueia vídeos e exportações `sinais*.json`.
+
+## Direitos
+
+© 2026 Felipe Lima. Todos os direitos reservados. Não é permitido copiar nem usar sem autorização por escrito. Veja [LICENSE](LICENSE).
