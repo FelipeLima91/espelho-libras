@@ -14,7 +14,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/achar.ts`: acha sinais do aparelho dentro de um vídeo longo (aba Achar em vídeo). Cada gravação desliza pelo vídeo; a pessoa confirma cada trecho, que vira uma gravação. Puro. `LIMITE` é folgado de propósito.
 - `src/mapas.ts`: lê JSON de pontos do MediaPipe feito por outros programas (aba Anexar mapas) e converte para o formato do app. Puro. Precisa do corpo, não só das mãos. Pessoa do arquivo vira código sorteado. Formato desconhecido: a tela mostra a estrutura, sem valores, para adaptar o leitor.
 - `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
-- `src/banco.ts`: IndexedDB, exportação e importação. Na importação, repetida é a gravação com os mesmos pontos, não com o mesmo `id`.
+- `src/banco.ts`: IndexedDB, exportação e importação. Na importação, repetida é a gravação com os mesmos pontos, não com o mesmo `id`. Se a repetida trouxer o rosto que faltava, ele é completado.
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
 - `src/desenho.ts`: esqueleto no canvas.
 - `teste.html`, `src/teste.ts` e `src/contagem.ts`: teste guiado que compara o rastreador atual com o novo (`@mediapipe/tasks-vision`) nas mesmas imagens, com a câmera em duas alturas. Não guarda nem envia nada. O modelo novo é baixado e conferido por `scripts/copiar-mediapipe.mjs`.
@@ -41,7 +41,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 ## Pessoa e fonte
 
 - Cada gravação guarda `pessoa`, um código sorteado no aparelho (`p` e 8 caracteres). Nunca guarde nome, apelido ou iniciais: o banco recusa. O código só serve para testar com pessoas que o modelo nunca viu. Guarda também `fonte`: `nossa`, `livre` (licença permite vender) ou `pesquisa` (só estudo). As antigas não têm `pessoa`. A tela não pergunta a fonte: o Felipe decidiu que tudo o que entra pelo app (câmera, vídeo e mapa) é `nossa`. Bases de outros autores entram só pelo banco, com `base` e a licença.
-- No banco, a tabela `gravacoes` tem tudo. `base` vazia é do app; `minds` e `uece` são bases de estudo, com créditos e licenças em `bases`. O app só envia e apaga linhas com `base` vazia.
+- No banco, a tabela `gravacoes` tem tudo. `base` vazia é do app; `minds`, `uece` e `signbank` são bases de estudo, com créditos e licenças em `bases`. O Signbank (CC BY-NC-SA) é `pesquisa`: nunca em produto vendido, e sem os sinais pessoais (nomes de gente). O app só envia e apaga linhas com `base` vazia.
 - Modelo que vai para produto vendido só usa `nossa` e `livre`. `treino/treinar.py` já separa.
 - Não misture a mesma pessoa no treino e no teste: o acerto sai maior do que é.
 

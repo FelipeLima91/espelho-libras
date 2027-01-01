@@ -11,6 +11,8 @@ const CHAVE_PUBLICA = 'sb_publishable_BV01vqvL1V9OeODF6DikXQ_DDucoznX';
 const SESSAO = 'espelho-sinais-conta';
 const VERSAO = 1;
 const PAGINA = 1000;
+/** O que pode estar também no aparelho. O Signbank foi anexado pelo app e depois virou base: não precisa ir de novo. */
+const ENVIADAS = 'base.is.null,base.eq.signbank';
 
 let cliente: Promise<SupabaseClient> | null = null;
 const conectar = () => cliente ??= import('@supabase/supabase-js')
@@ -46,7 +48,7 @@ export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: numb
   const tabela = (await conectar()).from('gravacoes');
   const ja = new Set<string>();
   for (let n = 0; ; n += PAGINA) { // o banco devolve no máximo 1000 linhas por vez
-    const { data, error } = await tabela.select('id').is('base', null).order('id').range(n, n + PAGINA - 1);
+    const { data, error } = await tabela.select('id').or(ENVIADAS).order('id').range(n, n + PAGINA - 1);
     if (error) throw traduzir(error);
     for (const l of data) ja.add(l.id as string);
     if (data.length < PAGINA) break;

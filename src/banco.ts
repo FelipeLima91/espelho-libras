@@ -1,4 +1,4 @@
-import { amostraValida, FONTES, semNome, sinalDoArquivo, type Amostra, type Quadro } from './core';
+import { amostraValida, FONTES, semNome, sinalDoArquivo, type Amostra, type Pontos, type Quadro } from './core';
 import { abrirJson, lerMapas } from './mapas';
 
 /** Guarda as amostras no IndexedDB. Se o navegador bloquear, fica só na memória. */
@@ -61,11 +61,34 @@ export interface Importacao {
   novas: string[];
   /** Gravações com os mesmos pontos de uma que já está aqui. `como` é o nome dessa. */
   repetidas: { sinal: string; como: string }[];
+  /** Já estavam aqui sem o rosto, e este arquivo trouxe o rosto. */
+  completadas: string[];
   /** Gravações que não deu para aproveitar. */
   recusadas: string[];
 }
 
-/** Id de uma gravação a partir dos pontos: os mesmos pontos dão sempre o mesmo id. */
+/** Diferença de arredondamento aceita entre duas cópias da mesma gravação: passar de novo pela normalização muda até 5 (1000 = largura dos ombros). */
+const ARREDONDA = 6;
+function mesmosPontos(a: Quadro[], b: Quadro[]): boolean {
+  const iguais = (x: Pontos, y: Pontos) => x === null || y === null ? x === y
+    : x.length === y.length && x.every((p, i) => p.every((v, k) => Math.abs(v - y[i][k]) <= ARREDONDA));
+  return a.length === b.length && a.every((q, i) => Math.abs(q.t - b[i].t) <= ARREDONDA && iguais(q.d, b[i].d) && iguais(q.e, b[i].e) && iguais(q.p, b[i].p));
+}
+/** Gravação daqui que é a mesma, tirando o arredondamento e o rosto. */
+export const igualA = (quadros: Quadro[]): Amostra | undefined => itens.find(a => mesmosPontos(a.quadros, quadros));
+
+const temRosto = (quadros: Quadro[]) => quadros.some(q => q.f);
+/** Troca os pontos de uma gravação pelos mesmos pontos com o rosto. Devolve false se não havia o que completar. */
+export async function completarRosto(id: string, quadros: Quadro[]): Promise<boolean> {
+  const a = itens.find(x => x.id === id);
+  if (!a || temRosto(a.quadros) || !temRosto(quadros)) return false;
+  const nova = { ...a, quadros };
+  await executar('readwrite', s => s.put(nova));
+  itens = itens.map(x => x === a ? nova : x);
+  return true;
+}
+
+/** Id de uma gravação a partir dos pontos das mãos e do corpo: os mesmos pontos dão sempre o mesmo id. */
 export async function idDosPontos(quadros: Quadro[]): Promise<string> {
   const texto = JSON.stringify(quadros.map(q => [q.t, q.p, q.d, q.e]));
   const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -83,18 +106,21 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 export async function importar(texto: string, arquivo = ''): Promise<Importacao> {
   const j = abrirJson(texto) as { formato?: unknown; amostras?: unknown } | null;
   if (j?.formato !== 'espelho-sinais' || !Array.isArray(j.amostras)) throw new Error('formato');
-  const r: Importacao = { novas: [], repetidas: [], recusadas: [] }, trocas = new Map<string, string>();
-  const ids = new Set(itens.map(a => a.id)), pontos = new Map<string, string>();
-  for (const a of itens) pontos.set(await idDosPontos(a.quadros), a.sinal);
+  const r: Importacao = { novas: [], repetidas: [], completadas: [], recusadas: [] }, trocas = new Map<string, string>();
+  const ids = new Set(itens.map(a => a.id));
   for (const x of j.amostras as unknown[]) {
     const o = (x && typeof x === 'object' ? x : {}) as Partial<Amostra>;
     const sinal = (typeof o.sinal === 'string' ? o.sinal.trim().toLowerCase().slice(0, 200) : '') || sinalDoArquivo(arquivo);
     // O leitor de mapas aceita mais variações que o formato do app.
     const quadros = amostraValida(x) ? x.quadros : lerMapas(o.quadros, arquivo, { formato: 1, ritmo: 25 }).mapas[0]?.quadros;
     if (!quadros || !sinal) { r.recusadas.push(sinal || 'sem nome'); continue; }
-    const doConteudo = await idDosPontos(quadros), como = pontos.get(doConteudo);
-    if (como !== undefined) { r.repetidas.push({ sinal, como }); continue; }
-    const id = typeof o.id === 'string' && UUID.test(o.id) && !ids.has(o.id) ? o.id : doConteudo;
+    const como = igualA(quadros);
+    if (como) {
+      if (await completarRosto(como.id, quadros)) r.completadas.push(como.sinal);
+      else r.repetidas.push({ sinal, como: como.sinal });
+      continue;
+    }
+    const id = typeof o.id === 'string' && UUID.test(o.id) && !ids.has(o.id) ? o.id : await idDosPontos(quadros);
     const limpa: Amostra = {
       id, sinal, quadros,
       origem: o.origem === 'camera' ? 'camera' : 'video',
@@ -104,7 +130,6 @@ export async function importar(texto: string, arquivo = ''): Promise<Importacao>
     };
     await guardar(semNome(limpa, trocas));
     ids.add(id);
-    pontos.set(doConteudo, sinal);
     r.novas.push(sinal);
   }
   return r;

@@ -13,12 +13,24 @@ const base = { id: 'b83cd8e1-f4a0-465c-8859-a6a06268905a', origem: 'video', data
 it('importa sinais diferentes mesmo com o id repetido', async () => {
   expect((await banco.importar(arq({ ...base, sinal: 'a', quadros: q(1) }))).novas).toEqual(['a']);
   const r = await banco.importar(arq({ ...base, sinal: 'B ', quadros: q(2) }, { ...base, sinal: 'c', quadros: q(3) }));
-  expect(r).toEqual({ novas: ['b', 'c'], repetidas: [], recusadas: [] });
+  expect(r).toEqual({ novas: ['b', 'c'], repetidas: [], completadas: [], recusadas: [] });
   expect(new Set(banco.listar().map(a => a.id)).size).toBe(3);
 });
 it('só chama de repetida a que tem os mesmos pontos', async () => {
   const r = await banco.importar(arq({ ...base, id: 'outro', sinal: 'z', quadros: q(1) }));
-  expect(r).toEqual({ novas: [], repetidas: [{ sinal: 'z', como: 'a' }], recusadas: [] });
+  expect(r).toEqual({ novas: [], repetidas: [{ sinal: 'z', como: 'a' }], completadas: [], recusadas: [] });
+});
+it('completa o rosto de uma gravação que entrou sem ele', async () => {
+  const f = Array.from({ length: 56 }, (_, i): Ponto => [i, -500, 0]), antes = banco.listar().length;
+  const arquivo = arq({ ...base, sinal: 'a', quadros: q(1, { f }) });
+  // O arquivo pode diferir do que está guardado por arredondamento.
+  const quase = arq({ ...base, sinal: 'a', quadros: q(1, { f }).map(x => ({ ...x, d: x.d.map(([a, b, c]) => [a + 2, b - 1, c]) })) });
+  expect((await banco.importar(quase)).completadas).toEqual(['a']);
+  expect(banco.listar()).toHaveLength(antes);
+  expect(banco.listar().find(a => a.sinal === 'a')!.quadros[0].f).toEqual(f);
+  expect((await banco.importar(arquivo)).repetidas).toEqual([{ sinal: 'a', como: 'a' }]);
+  expect((await banco.importar(arq({ ...base, sinal: 'a', quadros: q(1) }))).completadas).toEqual([]);
+  expect(banco.listar().find(a => a.sinal === 'a')!.quadros[0].f).toEqual(f);
 });
 it('conserta campos errados e diz o que não deu para ler', async () => {
   const r = await banco.importar(arq({ sinal: 'd', id: 7, origem: 'web', data: 'ontem', pessoa: 'Ana', quadros: q(4, { f: [[1, 2, 3]] }) }, { quadros: q(5) }, { ...base, sinal: 'sem corpo', quadros: q(6, { p: null }) }, null), 'uva.json');

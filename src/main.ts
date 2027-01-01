@@ -427,13 +427,14 @@ botao('btExp').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 /** O que aconteceu com cada gravação do arquivo, com os nomes. */
-function contarImportacao({ novas, repetidas, recusadas }: banco.Importacao): string {
+function contarImportacao({ novas, repetidas, completadas, recusadas }: banco.Importacao): string {
   const nomes = (l: string[]) => { const u = [...new Set(l)]; return u.slice(0, 8).join(', ') + (u.length > 8 ? ` e mais ${u.length - 8}` : ''); };
   return [
-    novas.length ? `Guardei ${novas.length}: ${nomes(novas)}. Toque em Enviar gravações para mandar ao banco.` : 'Nenhuma gravação nova.',
+    novas.length ? `Guardei ${novas.length}: ${nomes(novas)}. Toque em Enviar gravações para mandar ao banco.` : completadas.length ? '' : 'Nenhuma gravação nova.',
+    completadas.length ? `Completei o rosto de ${completadas.length}: ${nomes(completadas)}.` : '',
     repetidas.length ? `Já estavam aqui, com os mesmos pontos: ${nomes(repetidas.map(r => r.sinal === r.como ? r.sinal : `${r.sinal} (igual a ${r.como})`))}.` : '',
     recusadas.length ? `Não consegui ler ${recusadas.length}: ${nomes(recusadas)}. Os pontos estão incompletos ou em outro formato.` : '',
-    !novas.length && !repetidas.length && !recusadas.length ? 'O arquivo está vazio.' : '',
+    !novas.length && !repetidas.length && !completadas.length && !recusadas.length ? 'O arquivo está vazio.' : '',
   ].filter(Boolean).join(' ');
 }
 botao('btImp').onclick = () => campo('imp').click();
@@ -891,7 +892,7 @@ campo('arqM').onchange = async () => {
   fecharMapas();
   ocupar(true);
   const erros: string[] = [];
-  const doApp: banco.Importacao = { novas: [], repetidas: [], recusadas: [] };
+  const doApp: banco.Importacao = { novas: [], repetidas: [], completadas: [], recusadas: [] };
   let houveDoApp = false, recusado: unknown = null;
   for (const [k, a] of arquivos.entries()) {
     avisarM(`Lendo arquivo ${k + 1} de ${arquivos.length}.`);
@@ -902,13 +903,13 @@ campo('arqM').onchange = async () => {
       if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') {
         const r = await banco.importar(t, a.name);
         houveDoApp = true;
-        doApp.novas.push(...r.novas); doApp.repetidas.push(...r.repetidas); doApp.recusadas.push(...r.recusadas);
+        doApp.novas.push(...r.novas); doApp.repetidas.push(...r.repetidas); doApp.completadas.push(...r.completadas); doApp.recusadas.push(...r.recusadas);
         if (r.recusadas.length) recusado = json;
       }
       else anexos.push({ nome: a.name, json });
     } catch { erros.push(`${a.name}: não consegui abrir como JSON`); }
   }
-  if (doApp.novas.length) { atualizarLista(); abrirPessoas(); }
+  if (doApp.novas.length || doApp.completadas.length) { atualizarLista(); abrirPessoas(); }
   ocupar(false);
   const avisos = [houveDoApp ? contarImportacao(doApp) : '', erros.length ? `Não deu: ${erros.join('; ')}.` : ''].filter(Boolean).join(' ');
   if (!anexos.length) { avisarM(avisos, erros.length > 0 || !!recusado); if (recusado) mostrarEstrutura(recusado); return; }
@@ -1025,14 +1026,14 @@ botao('btGuardarM').onclick = async () => {
   if (!linhas.length) { contar('Marque pelo menos um sinal.'); return; }
   if (semNome) { contar('Escreva o nome do sinal na caixa vazia.'); semNome.campo.focus(); return; }
   const nomes = new Map(linhas.map(l => [l.original, l.nome.trim().toLowerCase()]));
-  const lista = mapas.filter(m => nomes.has(m.sinal)), ids = new Set(await Promise.all(banco.listar().map(a => banco.idDosPontos(a.quadros)))), codigos = new Map<string, string>();
+  const lista = mapas.filter(m => nomes.has(m.sinal)), codigos = new Map<string, string>();
   ocupar(true);
-  let guardados = 0, repetidos = 0, falhou = false;
+  let guardados = 0, repetidos = 0, completados = 0, falhou = false;
   for (const [k, m] of lista.entries()) {
     if (k % 20 === 0) { botao('btGuardarM').textContent = `Guardando ${k + 1} de ${lista.length}`; await espera(0); }
+    const ja = banco.igualA(m.quadros);
+    if (ja) { if (await banco.completarRosto(ja.id, m.quadros)) completados++; else repetidos++; continue; }
     const id = await banco.idDosPontos(m.quadros);
-    if (ids.has(id)) { repetidos++; continue; }
-    ids.add(id);
     const a: Amostra = { ...novaAmostra(nomes.get(m.sinal)!, m.quadros, 'video'), id };
     if (m.pessoa) { // nunca o nome que veio no arquivo
       if (!codigos.has(m.pessoa)) codigos.set(m.pessoa, novoCodigo());
@@ -1044,7 +1045,7 @@ botao('btGuardarM').onclick = async () => {
   ocupar(false);
   atualizarLista();
   fecharMapas();
-  avisarM(`Mapas guardados: ${guardados}.${repetidos ? ` Já estavam aqui: ${repetidos}.` : ''}${falhou ? ' Parei antes do fim: o espaço do navegador pode estar cheio.' : ''}${guardados ? ' Toque em Enviar gravações para mandar ao banco.' : ''}`, falhou);
+  avisarM(`Mapas guardados: ${guardados}.${completados ? ` Completei o rosto de ${completados}.` : ''}${repetidos ? ` Já estavam aqui: ${repetidos}.` : ''}${falhou ? ' Parei antes do fim: o espaço do navegador pode estar cheio.' : ''}${guardados ? ' Toque em Enviar gravações para mandar ao banco.' : ''}`, falhou);
   botao('btMapas').focus();
 };
 
