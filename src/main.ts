@@ -2,6 +2,7 @@ import './style.css';
 import { achar } from './achar';
 import * as banco from './banco';
 import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Fonte, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { abrirJson, estrutura, lerMapas, MAXIMO_S, type Leitura, type Mapa } from './mapas';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar, VIDEO_IDEAL } from './rastreador';
@@ -42,6 +43,8 @@ let vinte: treinado.Treinado | null = null;
 let pararLeitura = false;
 /** Trechos achados no vídeo, esperando confirmação. */
 let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
+/** Mapa de marcação que aparece na conferência. */
+let mapaVisto: Mapa | null = null;
 let noTrecho = 0, guardadosV = 0, fonteV: Fonte = 'nossa';
 /** Gravação em que as mãos sumiram: só é guardada se a pessoa quiser. */
 let pendente: { sinal: string; quadros: Quadro[]; origem: Amostra['origem'] } | null = null;
@@ -68,6 +71,7 @@ function atualizarBotoes() {
   botao('btAdiv').disabled = ocupado || (fonte === 'treinados' ? !vinte : new Set(banco.listar().map(a => a.sinal)).size < 2);
   el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
   botao('btAchar').disabled = ocupado || !banco.listar().length;
+  botao('btMapas').disabled = botao('btGuardarM').disabled = botao('btCancelarM').disabled = ocupado;
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
 }
@@ -198,7 +202,7 @@ function abrirPessoas() {
     g = JSON.parse(localStorage.getItem(GUARDA_PESSOAS) ?? '{}');
   } catch { /* começa de novo */ }
   const salvas = Array.isArray(g.pessoas) ? g.pessoas.filter(ehCodigo) : [];
-  pessoas = [...new Set([...salvas, ...banco.listar().flatMap(a => a.pessoa ?? [])])];
+  pessoas = [...new Set([...salvas, ...banco.listar().flatMap(a => (a.fonte ?? 'nossa') === 'nossa' ? a.pessoa ?? [] : [])])];
   if (!pessoas.length) pessoas = [novoCodigo()];
   mostrarPessoas(ehCodigo(g.atual) ? g.atual : pessoas[0]);
 }
@@ -618,6 +622,7 @@ function animarModelo() {
   ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
   const praticar = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
   if (!el('pP').hidden && praticar) animar(modelo, praticar);
+  else if (!el('pM').hidden && mapaVisto) animar(el<HTMLCanvasElement>('mapa'), mapaVisto.quadros);
   else if (!el('pV').hidden && trechos[noTrecho]) animar(el<HTMLCanvasElement>('trecho'), trechos[noTrecho].quadros);
 }
 
@@ -807,9 +812,183 @@ botao('btFimV').onclick = () => mostrarTrecho(trechos.length);
 botao('btOutroV').onclick = () => { const abrir = el('outroV').hidden === true; abrirOutroV(abrir); if (abrir) campo('qualV').focus(); };
 botao('btQualV').onclick = () => { const s = campo('qualV').value.trim().toLowerCase(); if (s) void guardarTrecho(s); else campo('qualV').focus(); };
 
+// Anexar mapas de marcação ---------------------------------------------------
+
+const avisarM = (t: string, erro = false) => { el('stMapas').textContent = t; el('stMapas').classList.toggle('erro', erro); };
+const MB = 1024 * 1024;
+/** Acima disso o navegador do celular costuma fechar a página. */
+const MAPA_MAX_MB = 200;
+/** O plano grátis do banco tem 500 MB ao todo. */
+const AVISO_MB = 100;
+let anexos: { nome: string; json: unknown }[] = [];
+let mapas: Mapa[] = [];
+
+botao('btMapas').onclick = () => campo('arqM').click();
+campo('arqM').onchange = async () => {
+  const arquivos = [...campo('arqM').files ?? []];
+  campo('arqM').value = '';
+  if (!arquivos.length) return;
+  fecharMapas();
+  ocupar(true);
+  const erros: string[] = [];
+  let doApp = 0;
+  for (const [k, a] of arquivos.entries()) {
+    avisarM(`Lendo arquivo ${k + 1} de ${arquivos.length}.`);
+    await espera(0);
+    if (a.size > MAPA_MAX_MB * MB) { erros.push(`${a.name}: passa de ${MAPA_MAX_MB} MB, divida em partes`); continue; }
+    try {
+      const t = await a.text(), json = abrirJson(t);
+      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t);
+      else anexos.push({ nome: a.name, json });
+    } catch { erros.push(`${a.name}: não consegui abrir como JSON`); }
+  }
+  if (doApp) { atualizarLista(); abrirPessoas(); }
+  ocupar(false);
+  const avisos = [doApp ? `Gravações do próprio app importadas: ${doApp}.` : '', erros.length ? `Não deu: ${erros.join('; ')}.` : ''].filter(Boolean).join(' ');
+  if (!anexos.length) { avisarM(avisos || 'Essas gravações do app já estavam neste aparelho.', erros.length > 0); return; }
+  const l = converter();
+  if (mapas.length) {
+    avisarM(avisos, erros.length > 0);
+    el('conferir').hidden = false;
+    el('tituloM').focus();
+    el('conferir').scrollIntoView({ block: 'start' });
+  } else {
+    const motivo = porque(l);
+    avisarM([avisos, motivo || 'Ainda não conheço esse formato. Copie o texto abaixo e me mande no chat para eu adaptar. Ele mostra só a organização, sem os valores.'].filter(Boolean).join(' '), true);
+    campo('estrutura').value = estrutura(anexos[0].json);
+    el('desconhecido').hidden = false;
+    anexos = [];
+  }
+};
+
+/** O que ficou de fora e por quê. Vazio se nada foi reconhecido nem descartado. */
+function porque(l: Leitura): string {
+  return [
+    l.semOmbros ? `Sem os ombros: ${l.semOmbros}. Preciso do corpo (pose) para medir, só as mãos não bastam.` : '',
+    l.semMaos ? `Com as mãos sumidas na maior parte: ${l.semMaos}.` : '',
+    l.longos ? `Com mais de ${MAXIMO_S} segundos: ${l.longos}. Cada mapa precisa ter um sinal só.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+/** Lê de novo os anexos com os ajustes da tela e refaz a conferência. */
+function converter(): Leitura {
+  const aj = { formato: Number(el<HTMLSelectElement>('formatoM').value), ritmo: Number(el<HTMLSelectElement>('ritmoM').value) };
+  const t: Leitura = { mapas: [], semOmbros: 0, semMaos: 0, longos: 0, faltaFormato: false, faltaRitmo: false, semProfundidade: false, maosTrocadas: 0 };
+  for (const a of anexos) {
+    const l = lerMapas(a.json, a.nome, aj);
+    for (const m of l.mapas) t.mapas.push(m);
+    t.semOmbros += l.semOmbros; t.semMaos += l.semMaos; t.longos += l.longos; t.maosTrocadas += l.maosTrocadas;
+    t.faltaFormato ||= l.faltaFormato; t.faltaRitmo ||= l.faltaRitmo; t.semProfundidade ||= l.semProfundidade;
+  }
+  // Troca de ajuste: mantém os nomes que a pessoa já corrigiu.
+  const antes = new Map(linhasM().map(l => [l.original, l]));
+  mapas = t.mapas;
+  const grupos = new Map<string, Mapa[]>();
+  for (const m of mapas) { const g = grupos.get(m.sinal); if (g) g.push(m); else grupos.set(m.sinal, [m]); }
+  const gente = new Set(mapas.flatMap(m => m.pessoa ?? [])).size, tamanho = mapas.reduce((s, m) => s + JSON.stringify(m.quadros).length, 0) / MB;
+  el('tituloM').textContent = `Mapas prontos: ${mapas.length}`;
+  el('foraM').textContent = [
+    gente ? `Pessoas diferentes: ${gente}. Cada uma vira um código sorteado.` : '',
+    porque(t) && `Ficaram de fora. ${porque(t)}`,
+    t.maosTrocadas ? `Mão direita e esquerda estavam trocadas em ${t.maosTrocadas}, e eu consertei.` : '',
+    t.semProfundidade ? 'Há mapas sem profundidade: a comparação da forma da mão fica menos certa.' : '',
+    `Tamanho: cerca de ${Math.max(1, Math.round(tamanho))} MB.${tamanho > AVISO_MB ? ' É muito para o plano grátis do banco, que tem 500 MB. Desmarque uma parte ou me chame no chat.' : ''}`,
+  ].filter(Boolean).join(' ');
+  // Um ajuste ruim pode descartar tudo: os seletores continuam na tela para desfazer.
+  el('ajFormato').hidden = !t.faltaFormato && !!mapas.length;
+  el('ajRitmo').hidden = !t.faltaRitmo && !!mapas.length;
+  el('sinaisM').replaceChildren(...[...grupos].map(([sinal, lista], k) => {
+    const li = document.createElement('li'), marca = document.createElement('input'), nome = document.createElement('input'), ver = document.createElement('button'), n = document.createElement('span');
+    const velho = antes.get(sinal), rotulo = sinal || `sem nome ${k + 1}`;
+    li.dataset.sinal = sinal;
+    marca.type = 'checkbox';
+    marca.checked = velho?.marcado ?? true;
+    marca.setAttribute('aria-label', `Guardar ${rotulo}`);
+    nome.type = 'text';
+    nome.maxLength = 200;
+    nome.autocomplete = 'off';
+    nome.value = velho?.nome ?? sinal;
+    nome.placeholder = 'Nome do sinal';
+    nome.setAttribute('aria-label', `Nome do sinal: ${rotulo}`);
+    n.className = 'mut';
+    n.textContent = `${lista.length} ${lista.length > 1 ? 'mapas' : 'mapa'}`;
+    ver.textContent = 'Ver';
+    ver.setAttribute('aria-label', `Ver ${rotulo}`);
+    let vez = 0;
+    ver.onclick = () => { const i = vez++ % lista.length; verMapa(lista[i], `${nome.value || rotulo}, mapa ${i + 1} de ${lista.length}`); el('mapa').scrollIntoView({ block: 'nearest' }); };
+    li.append(marca, nome, ver, n);
+    return li;
+  }));
+  const [primeiro] = grupos;
+  verMapa(primeiro ? primeiro[1][0] : null, primeiro ? `${primeiro[0] || 'sem nome 1'}, mapa 1 de ${primeiro[1].length}` : '');
+  return t;
+}
+function verMapa(m: Mapa | null, titulo: string) {
+  mapaVisto = m;
+  el('vendoM').textContent = titulo && `Mostrando: ${titulo}`;
+  const c = el<HTMLCanvasElement>('mapa');
+  c.getContext('2d')!.clearRect(0, 0, c.width, c.height);
+  animarModelo();
+}
+const linhasM = () => [...el('sinaisM').children].map(li => {
+  const [marca, nome] = li.querySelectorAll('input');
+  return { original: (li as HTMLElement).dataset.sinal!, marcado: marca.checked, nome: nome.value, campo: nome };
+});
+function fecharMapas() {
+  anexos = [];
+  mapas = [];
+  el('sinaisM').replaceChildren();
+  el('conferir').hidden = el('desconhecido').hidden = true;
+  verMapa(null, '');
+}
+el('formatoM').onchange = el('ritmoM').onchange = () => { converter(); };
+botao('btCancelarM').onclick = () => { fecharMapas(); avisarM('Nada foi guardado.'); botao('btMapas').focus(); };
+botao('btCopiar').onclick = async () => {
+  try { await navigator.clipboard.writeText(campo('estrutura').value); botao('btCopiar').textContent = 'Copiado'; }
+  catch { campo('estrutura').select(); botao('btCopiar').textContent = 'Selecionado: copie pelo menu'; }
+  setTimeout(() => { botao('btCopiar').textContent = 'Copiar'; }, 3000);
+};
+
+/** O mesmo mapa recebe sempre o mesmo id: anexar de novo não duplica. */
+async function idDoMapa(quadros: Quadro[]): Promise<string> {
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(quadros))))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+botao('btGuardarM').onclick = async () => {
+  const linhas = linhasM().filter(l => l.marcado), semNome = linhas.find(l => !l.nome.trim());
+  const contar = (t: string) => { el('foraM').textContent = t; };
+  if (!linhas.length) { contar('Marque pelo menos um sinal.'); return; }
+  if (semNome) { contar('Escreva o nome do sinal na caixa vazia.'); semNome.campo.focus(); return; }
+  const nomes = new Map(linhas.map(l => [l.original, l.nome.trim().toLowerCase()]));
+  const fonte = document.querySelector<HTMLInputElement>('input[name=donoM]:checked')!.value as Fonte;
+  const lista = mapas.filter(m => nomes.has(m.sinal)), ids = new Set(banco.listar().map(a => a.id)), codigos = new Map<string, string>();
+  ocupar(true);
+  let guardados = 0, repetidos = 0, falhou = false;
+  for (const [k, m] of lista.entries()) {
+    if (k % 20 === 0) { botao('btGuardarM').textContent = `Guardando ${k + 1} de ${lista.length}`; await espera(0); }
+    const id = await idDoMapa(m.quadros);
+    if (ids.has(id)) { repetidos++; continue; }
+    ids.add(id);
+    const a: Amostra = { ...novaAmostra(nomes.get(m.sinal)!, m.quadros, 'video'), id, fonte };
+    if (m.pessoa) { // nunca o nome que veio no arquivo
+      if (!codigos.has(m.pessoa)) codigos.set(m.pessoa, novoCodigo());
+      a.pessoa = codigos.get(m.pessoa);
+    } else if (fonte !== 'nossa') delete a.pessoa; // não se sabe quem é: melhor vazio do que errado
+    try { await banco.guardar(a); guardados++; } catch { falhou = true; break; }
+  }
+  botao('btGuardarM').textContent = 'Guardar';
+  ocupar(false);
+  atualizarLista();
+  if (fonte === 'nossa') abrirPessoas();
+  fecharMapas();
+  avisarM(`Mapas guardados: ${guardados}.${repetidos ? ` Já estavam aqui: ${repetidos}.` : ''}${falhou ? ' Parei antes do fim: o espaço do navegador pode estar cheio.' : ''}${guardados ? ' Toque em Enviar gravações para mandar ao banco.' : ''}`, falhou);
+  botao('btMapas').focus();
+};
+
 // Abas -----------------------------------------------------------------------
 
-const ABAS = ['S', 'G', 'P', 'A', 'V'] as const;
+const ABAS = ['S', 'G', 'P', 'A', 'V', 'M'] as const;
 function trocarAba(k: typeof ABAS[number]) {
   for (const i of ABAS) {
     const ativa = i === k;

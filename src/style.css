@@ -28,8 +28,8 @@ label{font-weight:600}
 #fConta button{margin-top:8px}
 #stConta,#stEnvio{font-weight:600}
 #stConta.erro,#stEnvio.erro{color:var(--bad)}
-[role=tablist]{display:flex;gap:8px;margin-bottom:16px}
-[role=tab]{flex:1}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+[role=tab]{flex:1 1 30%}
 [role=tab][aria-selected=true]{background:var(--ac);color:#fff}
 #status{min-height:26px;margin:12px 2px;font-weight:600}
 #status.erro{color:var(--bad)}
@@ -38,7 +38,7 @@ label{font-weight:600}
 .trilho i{display:block;height:100%;background:var(--ok)}
 .trilho i.m{background:#b07800}.trilho i.b{background:var(--bad)}
 #veredito{font-size:24px;font-weight:750;margin:4px 0 8px}
-#modelo,#trecho{width:100%;aspect-ratio:4/3;background:#0f191e;border-radius:10px;display:block}
+#modelo,#trecho,#mapa{width:100%;aspect-ratio:4/3;background:#0f191e;border-radius:10px;display:block}
 ul{list-style:none;padding:0;margin:0}
 li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
 li:first-child{border:0}
@@ -48,9 +48,9 @@ li button{min-height:44px;padding:4px 12px}
 input[type=range]{width:100%;accent-color:var(--ac);height:32px}
 .quem .lin{margin-top:6px}
 .quem p{margin:8px 0 0}
-p.erro,#stArq.erro,#stAchar.erro{color:var(--bad);font-weight:600}
-#stArq:empty,#stAchar:empty{margin:0}
-#stArq,#stAchar{font-weight:600;overflow-wrap:anywhere}
+p.erro,#stArq.erro,#stAchar.erro,#stMapas.erro{color:var(--bad);font-weight:600}
+#stArq:empty,#stAchar:empty,#stMapas:empty,#foraM:empty{margin:0}
+#stArq,#stAchar,#stMapas{font-weight:600;overflow-wrap:anywhere}
 .login{display:block;max-width:460px}
 .conta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
 .largo{display:block;width:100%;min-height:58px;font-size:19px;margin-top:16px}
@@ -88,6 +88,16 @@ footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #stAdiv:empty{margin:0}
 #stAdiv.erro{color:var(--bad)}
 #placar{font-weight:700;font-size:19px;text-align:center}
-@media(max-width:480px){[role=tablist]{display:grid;grid-template-columns:1fr 1fr}[role=tab]:last-child{grid-column:1/-1}}
+@media(max-width:480px){[role=tablist]{display:grid;grid-template-columns:1fr 1fr}}
 .lista20{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 16px}
 .lista20 li{display:block;border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin:0}
+#estrutura{width:100%;font:15px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;resize:vertical}
+#tituloM:focus{outline:none;box-shadow:none}
+#ajustes{display:grid;gap:12px;margin-bottom:12px}
+#ajustes p{margin:6px 0 0}
+#ajustes select{width:100%}
+#sinaisM{max-height:420px;overflow-y:auto;margin-bottom:16px}
+#sinaisM li{display:grid;grid-template-columns:auto 1fr auto;padding:8px 4px}
+#sinaisM input[type=checkbox]{width:24px;height:24px;margin:10px;accent-color:var(--ac)}
+#sinaisM input[type=text]{min-width:0;width:100%}
+#sinaisM .mut{grid-column:2/-1}

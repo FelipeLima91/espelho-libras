@@ -53,6 +53,7 @@
     <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1">Praticar</button>
     <button role="tab" id="tA" aria-controls="pA" aria-selected="false" tabindex="-1">Adivinhar</button>
     <button role="tab" id="tV" aria-controls="pV" aria-selected="false" tabindex="-1">Achar em vídeo</button>
+    <button role="tab" id="tM" aria-controls="pM" aria-selected="false" tabindex="-1">Anexar mapas</button>
   </div>
   <div id="pS" role="tabpanel" aria-labelledby="tS">
     <div class="card" id="fimSessao" tabindex="-1" hidden>
@@ -162,6 +163,45 @@
       <div id="outroV" hidden>
         <label for="qualV">Qual é o sinal?</label>
         <div class="lin"><input type="text" id="qualV" autocomplete="off"><button class="p" id="btQualV">Guardar</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="pM" role="tabpanel" aria-labelledby="tM" hidden>
+    <div class="card">
+      <h2>Anexar mapas de marcação</h2>
+      <p>Escolha arquivos JSON com pontos do MediaPipe. Eu converto para o formato do nosso banco e mostro antes de guardar.</p>
+      <fieldset class="opcoes"><legend>De quem são os mapas?</legend>
+        <label><input type="radio" name="donoM" value="pesquisa" checked> De outros, só para estudo ou não sei a licença</label>
+        <label><input type="radio" name="donoM" value="livre"> De outros, com licença que permite vender</label>
+        <label><input type="radio" name="donoM" value="nossa"> Nossos, com autorização de quem aparece</label>
+      </fieldset>
+      <button class="p largo" id="btMapas">Escolher arquivos JSON</button>
+      <input type="file" id="arqM" accept="application/json,.json,.jsonl" multiple hidden>
+      <p id="stMapas" role="status"></p>
+      <div id="desconhecido" hidden>
+        <label for="estrutura">Como o arquivo é por dentro</label>
+        <textarea id="estrutura" readonly rows="6"></textarea>
+        <button id="btCopiar">Copiar</button>
+      </div>
+    </div>
+    <div class="card" id="conferir" hidden>
+      <h2 id="tituloM" tabindex="-1"></h2>
+      <p id="foraM" role="status"></p>
+      <div id="ajustes">
+        <div id="ajFormato"><label for="formatoM">Formato do vídeo original</label>
+          <select id="formatoM"><option value="1.7778">Deitado (16:9)</option><option value="1.3333">Deitado (4:3)</option><option value="1">Quadrado</option><option value="0.5625">Em pé (9:16)</option></select>
+          <p class="mut">O arquivo não diz. Se o corpo parecer esticado ou achatado, troque.</p></div>
+        <div id="ajRitmo"><label for="ritmoM">Quadros por segundo</label>
+          <select id="ritmoM"><option>10</option><option>15</option><option>24</option><option>25</option><option selected>30</option><option>60</option></select>
+          <p class="mut">O arquivo não diz. Se o sinal parecer rápido ou lento demais, troque.</p></div>
+      </div>
+      <p id="vendoM" class="mut"></p>
+      <canvas id="mapa" width="480" height="360" role="img" aria-label="Animação dos pontos do mapa escolhido"></canvas>
+      <p class="mut">Confira os nomes. Corrija na caixa, ou desmarque o que não quer guardar.</p>
+      <ul id="sinaisM"></ul>
+      <div class="respostas">
+        <button class="p" id="btGuardarM">Guardar</button>
+        <button id="btCancelarM">Cancelar</button>
       </div>
     </div>
   </div>

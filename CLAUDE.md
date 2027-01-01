@@ -12,6 +12,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 
 - `src/core.ts`: normalização, medidas e comparação. Puro: sem DOM e sem MediaPipe.
 - `src/achar.ts`: acha sinais do aparelho dentro de um vídeo longo (aba Achar em vídeo). Cada gravação desliza pelo vídeo; a pessoa confirma cada trecho, que vira uma gravação. Puro. `LIMITE` é folgado de propósito.
+- `src/mapas.ts`: lê JSON de pontos do MediaPipe feito por outros programas (aba Anexar mapas) e converte para o formato do app. Puro. Precisa do corpo, não só das mãos. Pessoa do arquivo vira código sorteado; `fonte` começa em `pesquisa`. Formato desconhecido: a tela mostra a estrutura, sem valores, para adaptar o leitor.
 - `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
 - `src/banco.ts`: IndexedDB, exportação e importação.
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.

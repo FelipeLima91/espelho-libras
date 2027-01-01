@@ -32,7 +32,8 @@ Antes de gravar, confira **Quem faz os sinais?** e troque quando outra pessoa fo
 3. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
 4. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
 5. **Achar em vídeo:** abra um vídeo de até 2 minutos. O app procura os sinais gravados no aparelho, mostra cada trecho em pontos e pergunta se acertou. O que você confirma vira gravação.
-6. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
+6. **Anexar mapas:** escolha arquivos JSON com pontos do MediaPipe (corpo e mãos). O app converte, mostra a animação, deixa corrigir os nomes dos sinais e guarda.
+7. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
 
 ## Comandos
 

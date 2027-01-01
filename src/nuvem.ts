@@ -10,6 +10,7 @@ const URL_BANCO = 'https://jxludrzkaybnmwrxcacq.supabase.co';
 const CHAVE_PUBLICA = 'sb_publishable_BV01vqvL1V9OeODF6DikXQ_DDucoznX';
 const SESSAO = 'espelho-sinais-conta';
 const VERSAO = 1;
+const PAGINA = 1000;
 
 let cliente: Promise<SupabaseClient> | null = null;
 const conectar = () => cliente ??= import('@supabase/supabase-js')
@@ -43,9 +44,13 @@ export async function sair(): Promise<void> {
 /** Envia o que ainda não está no banco e devolve quantas gravações foram. Repetir não duplica. */
 export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: number) => void): Promise<number> {
   const tabela = (await conectar()).from('gravacoes');
-  const { data, error } = await tabela.select('id');
-  if (error) throw traduzir(error);
-  const ja = new Set(data.map(l => l.id as string));
+  const ja = new Set<string>();
+  for (let n = 0; ; n += PAGINA) { // o banco devolve no máximo 1000 linhas por vez
+    const { data, error } = await tabela.select('id').order('id').range(n, n + PAGINA - 1);
+    if (error) throw traduzir(error);
+    for (const l of data) ja.add(l.id as string);
+    if (data.length < PAGINA) break;
+  }
   const novas = amostras.filter(a => !ja.has(a.id));
   for (const [i, a] of novas.entries()) {
     const { error: falha } = await tabela.upsert(
