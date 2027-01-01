@@ -26,8 +26,8 @@ label{font-weight:600}
 #fConta{display:grid;gap:6px}
 #fConta input{width:100%}
 #fConta button{margin-top:8px}
-#stConta,#stEnvio{font-weight:600}
-#stConta.erro,#stEnvio.erro{color:var(--bad)}
+#stConta,#stEnvio,#stBaixar{font-weight:600}
+#stConta.erro,#stEnvio.erro,#stBaixar.erro{color:var(--bad)}
 [role=tablist]{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 [role=tab]{flex:1 1 30%}
 [role=tab][aria-selected=true]{background:var(--ac);color:#fff}
@@ -52,7 +52,19 @@ p.erro,#stArq.erro,#stAchar.erro,#stMapas.erro{color:var(--bad);font-weight:600}
 #stArq:empty,#stAchar:empty,#stMapas:empty,#foraM:empty{margin:0}
 #stArq,#stAchar,#stMapas{font-weight:600;overflow-wrap:anywhere}
 .login{display:block;max-width:460px}
-.conta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+#topo{max-width:1240px;margin:auto;padding:12px 24px 0;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+@media(max-width:860px){#topo{padding:12px 16px 0}#topo nav,#topo .conta{flex:1 1 100%}}
+#topo nav{display:flex;gap:8px}
+#topo a{flex:1 1 auto;min-height:46px;display:grid;place-items:center;padding:8px 20px;border:2px solid var(--ac);border-radius:10px;color:var(--ac);background:#fff;font-weight:650;text-decoration:none;text-align:center}
+#topo a[aria-current]{background:var(--ac);color:#fff;text-decoration:underline;text-underline-offset:5px}
+#topo a[aria-disabled]{opacity:.45;cursor:not-allowed}
+.pagina{display:block;max-width:800px}
+.pagina h2:focus{outline:none;box-shadow:none}
+summary{min-height:44px;display:list-item;padding:8px 0;font-weight:650;color:var(--ac);cursor:pointer}
+#stBaixar{margin:12px 0 0}
+#stBaixar:empty{margin:0}
+.acoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.conta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
 .largo{display:block;width:100%;min-height:58px;font-size:19px;margin-top:16px}
 fieldset{border:0;padding:0;margin:16px 0 0}
 legend{font-weight:600;padding:0;margin-bottom:8px}
@@ -74,7 +86,7 @@ fieldset .mut{margin:0 0 8px}
 #avisoSessao{font-size:22px;font-weight:700;min-height:33px}
 #controles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 #controles button:first-child{grid-column:1/-1}
-.em-sessao header,.em-sessao footer,.em-sessao .conta,.em-sessao [aria-label=Atividade],.em-sessao #palco~.lin,.em-sessao #status{display:none}
+.em-sessao header,.em-sessao footer,.em-sessao #topo,.em-sessao [aria-label=Atividade],.em-sessao #palco~.lin,.em-sessao #status{display:none}
 .em-sessao main{display:block;max-width:640px;padding-top:12px}
 .em-sessao .palco{width:min(100%,calc(56svh*var(--formato,4/3)))}
 footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
@@ -104,7 +116,10 @@ footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #busca{width:100%;margin-top:6px}
 #stLista{font-weight:600;margin:10px 0}
 #stLista.erro{color:var(--bad)}
-#lista{max-height:60vh;overflow-y:auto}
+#buscar{position:sticky;top:0;z-index:1;background:var(--card);padding:8px 0;border-bottom:1px solid var(--line)}
+#lista button{scroll-margin-top:110px}
+#lista .mut{display:block;font-weight:400}
+#lista li>span{font-weight:650}
 #lista li{flex-wrap:wrap}
 #lista li>span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
 #visor{flex:0 0 100%}

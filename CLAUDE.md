@@ -21,7 +21,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/treinado.ts` e `public/modelo/`: modelo treinado que reconhece 20 sinais em Adivinhar, sem gravação no aparelho. Feito com a MINDS-Libras (CC BY 4.0, uso comercial permitido): o crédito aos autores tem de aparecer na tela. Serve para reconhecer, não para ensinar. Em pessoas fora do treino acertou 1.134 de 1.157 vídeos de estúdio; no celular, com uma pessoa, 10 de 13 de primeira e 12 de 13 entre os 2 primeiros. `tests/treinado.test.ts` confere se as notas batem com as do treino em Python.
 - `treino/`: extrai pontos de pastas de vídeos, junta com as exportações do app, mede com cada pessoa de fora e exporta o modelo. Passo a passo em `treino/LEIA-ME.md`. Os dados ficam em `treino/dados/`, fora do git.
 - `src/temas.ts`: palavras das sessões de gravação. Só a palavra em português, nunca a descrição do sinal.
-- `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta.
+- `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta. Duas páginas no mesmo `index.html`, pelo endereço: Início (câmera e abas) e Todos os sinais (`#sinais`: lista, busca, Ver, banco e arquivos).
 
 Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 

@@ -18,8 +18,11 @@
     <p id="stConta" role="status">Abrindo.</p>
   </div>
 </main>
+<div id="topo" hidden>
+  <nav aria-label="Páginas"><a id="irInicio" href="#inicio">Início</a><a id="irSinais" href="#sinais">Todos os sinais</a></nav>
+  <div class="conta"><span>Conta: <b id="quem"></b></span><button id="btSair">Sair</button></div>
+</div>
 <main id="app" hidden>
-<div class="conta"><span>Conta: <b id="quem"></b></span><button id="btSair">Sair</button></div>
 <section aria-label="Câmera">
   <div id="placa" hidden>
     <p id="passoSessao"></p>
@@ -83,18 +86,6 @@
       <input type="file" id="arq" accept="video/*" multiple hidden>
       <p class="mut">Se o nome do sinal acima estiver vazio, uso o nome do arquivo. Ex.: "bom dia 2.mp4" vira "bom dia".</p>
       <p id="stArq" role="status"></p>
-    </div>
-    <div class="card">
-      <h2>Sinais guardados</h2>
-      <div id="buscar"><label for="busca">Pesquisar sinal</label>
-        <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
-      <p id="stLista" role="status"></p>
-      <ul id="lista"></ul>
-      <div id="visor" hidden>
-        <canvas id="visto" width="480" height="360" role="img"></canvas>
-        <div class="lin"><span id="qualVisto" role="status"></span><button id="btOutraVista">Ver a próxima</button></div>
-      </div>
-      <div class="lin"><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button><input type="file" id="imp" accept="application/json,.json" hidden></div>
     </div>
   </div>
   <div id="pP" role="tabpanel" aria-labelledby="tP" hidden>
@@ -200,12 +191,33 @@
   </div>
   <div class="card">
     <h2>Banco</h2>
-    <div class="lin"><button class="p" id="btEnviar">Enviar gravações</button><button id="btBaixar">Baixar do banco</button></div>
+    <button class="p" id="btEnviar">Enviar gravações</button>
     <p id="stEnvio" role="status"></p>
-    <p class="mut">Envia só os pontos do movimento, nunca o vídeo. Baixar traz os sinais que estão no banco e faltam neste aparelho.</p>
-    <p class="mut">Parte dos sinais vem do <a href="https://signbank.levantelab.com.br/">Libras SignBank 2.0</a>, de Quadros, Stumpf, Pizzio e equipe UFSC (licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">CC BY-NC-SA 4.0</a>), com os vídeos convertidos em pontos.</p>
+    <p class="mut">Envia só os pontos do movimento, nunca o vídeo.</p>
   </div>
 </section>
+</main>
+<main id="sinais" class="pagina" hidden>
+  <div class="card">
+    <details id="arquivos"><summary>Banco e arquivos</summary>
+      <p class="mut">Baixar traz os sinais que estão no banco e faltam neste aparelho.</p>
+      <div class="acoes"><button class="p" id="btBaixar">Baixar do banco</button><button id="btEnviarLista">Enviar gravações</button><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button></div>
+      <input type="file" id="imp" accept="application/json,.json" hidden>
+    </details>
+    <p id="stBaixar" role="status"></p>
+  </div>
+  <div class="card">
+    <h2 id="tituloSinais" tabindex="-1">Todos os sinais</h2>
+    <div id="buscar"><label for="busca">Pesquisar sinal</label>
+      <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
+    <p id="stLista" role="status"></p>
+    <ul id="lista"></ul>
+    <div id="visor" hidden>
+      <canvas id="visto" width="480" height="360" role="img"></canvas>
+      <div class="lin"><span id="qualVisto" role="status"></span><button id="btOutraVista">Ver a próxima</button></div>
+    </div>
+  </div>
+  <p class="mut">Parte dos sinais vem do <a href="https://signbank.levantelab.com.br/">Libras SignBank 2.0</a>, de Quadros, Stumpf, Pizzio e equipe UFSC (licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">CC BY-NC-SA 4.0</a>), com os vídeos convertidos em pontos.</p>
 </main>
 <footer>© 2026 Felipe Lima. Todos os direitos reservados.</footer>
 <script type="module" src="/src/main.ts"></script>

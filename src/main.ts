@@ -43,7 +43,7 @@ let vinte: treinado.Treinado | null = null;
 let pararLeitura = false;
 /** Trechos achados no vídeo, esperando confirmação. */
 let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
-/** Gravação aberta em Sinais guardados. */
+/** Gravação aberta na página Todos os sinais. */
 let visto: { sinal: string; vez: number } | null = null;
 /** Mapa de marcação que aparece na conferência. */
 let mapaVisto: Mapa | null = null;
@@ -65,6 +65,7 @@ const espelharVideo = (sim: boolean) => { video.classList.toggle('espelhado', si
 
 function atualizarBotoes() {
   const livre = !!fluxo && !ocupado;
+  if (ocupado) el('irSinais').setAttribute('aria-disabled', 'true'); else el('irSinais').removeAttribute('aria-disabled');
   botao('btGrav').disabled = !livre;
   botao('btDeNovo').disabled = pendente?.origem === 'camera' ? !livre : ocupado;
   botao('btMesmoAssim').disabled = ocupado;
@@ -382,7 +383,10 @@ function atualizarLista() {
     const li = document.createElement('li'), texto = document.createElement('span'), apagar = document.createElement('button'), ver = document.createElement('button');
     const n = contagem.get(nome)!;
     li.dataset.sinal = semAcento(nome);
-    texto.textContent = `${nome} (${n} ${n > 1 ? 'gravações' : 'gravação'})`;
+    const quantas = document.createElement('small');
+    quantas.className = 'mut';
+    quantas.textContent = `${n} ${n > 1 ? 'gravações' : 'gravação'}`;
+    texto.append(nome, quantas);
     apagar.textContent = 'Apagar';
     apagar.setAttribute('aria-label', `Apagar ${nome}`);
     apagar.onclick = async () => {
@@ -391,7 +395,7 @@ function atualizarLista() {
       await banco.apagarSinal(nome);
       atualizarLista();
       avisarLista(`"${nome}" apagado. ${el('stLista').textContent}`);
-      (el('buscar').hidden ? campo('nome') : campo('busca')).focus();
+      (el('buscar').hidden ? el('tituloSinais') : campo('busca')).focus();
     };
     ver.textContent = 'Ver';
     ver.dataset.sinal = nome;
@@ -402,14 +406,16 @@ function atualizarLista() {
     li.append(texto, ver, apagar);
     return li;
   }));
-  if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum ainda.'; el('lista').append(li); }
+  if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum neste aparelho ainda. Grave um sinal no Início ou toque em Baixar do banco.'; el('lista').append(li); }
   el('buscar').hidden = !nomes.length;
+  if (!nomes.length) el<HTMLDetailsElement>('arquivos').open = true; // sem sinais, baixar é o que há para fazer aqui
   filtrarLista();
 
   const atual = alvo.value;
   alvo.replaceChildren(...nomes.map(n => new Option(n, n)));
   if (nomes.includes(atual)) alvo.value = atual;
   botao('btExp').disabled = !nomes.length;
+  avisar('stBaixar', '');
   avisar('stEnvio', ''); // mudou o que há para enviar: o aviso do último envio não vale mais
   el('sabeV').textContent = nomes.length ? `Procuro os ${nomes.length} sinais gravados neste aparelho e pergunto se acertei.` : 'Grave alguns sinais neste aparelho primeiro: é com eles que eu procuro.';
   mostrarFonte();
@@ -442,21 +448,52 @@ campo('imp').onchange = async () => {
   const arquivo = campo('imp').files?.[0];
   campo('imp').value = '';
   if (!arquivo) return;
-  try { const r = await banco.importar(await arquivo.text(), arquivo.name); dizer(contarImportacao(r), r.recusadas.length > 0); }
-  catch { dizer('Esse arquivo não é um JSON do Espelho de Sinais.', true); }
+  let aviso = 'Esse arquivo não é um JSON do Espelho de Sinais.', erro = true;
+  try { const r = await banco.importar(await arquivo.text(), arquivo.name); aviso = contarImportacao(r); erro = r.recusadas.length > 0; } catch { /* fica o aviso de arquivo errado */ }
   atualizarLista();
   abrirPessoas();
+  avisar('stBaixar', aviso, erro);
 };
 
 // Login e envio --------------------------------------------------------------
 
-function avisar(id: 'stConta' | 'stEnvio' | 'stSessao', t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
+type Aviso = 'stConta' | 'stEnvio' | 'stSessao' | 'stBaixar';
+function avisar(id: Aviso, t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
+
+let comConta = false;
+const naLista = () => location.hash === '#sinais';
+/** Mostra a página do endereço: Início ou Todos os sinais. Assim o botão Voltar do navegador funciona. */
+function abrirPagina() {
+  if (ocupado && naLista()) { // sair no meio perderia a gravação ou a leitura do vídeo
+    history.replaceState(null, '', '#inicio');
+    dizer('Espere terminar antes de mudar de página.', true);
+    return;
+  }
+  const lista = comConta && naLista();
+  if (lista && fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); atualizarBotoes(); }
+  el('login').hidden = comConta;
+  el('topo').hidden = !comConta;
+  el('app').hidden = !comConta || lista;
+  el('sinais').hidden = !lista;
+  for (const [id, aqui] of [['irInicio', !lista], ['irSinais', lista]] as const) {
+    if (aqui) el(id).setAttribute('aria-current', 'page'); else el(id).removeAttribute('aria-current');
+  }
+  document.title = lista ? 'Todos os sinais | Espelho de Sinais' : 'Espelho de Sinais';
+  animarModelo();
+}
+window.addEventListener('hashchange', () => {
+  const antes = el('sinais').hidden;
+  abrirPagina();
+  if (!comConta || antes === el('sinais').hidden) return;
+  scrollTo(0, 0);
+  el(antes ? 'tituloSinais' : 'btCam').focus({ preventScroll: true });
+});
 
 /** Mostra o app se há conta aberta; senão, a tela de login. O banco é protegido pelas regras dele, não por esta tela. */
 async function escolherTela() {
   const email = await nuvem.conta();
-  el('login').hidden = !!email;
-  el('app').hidden = !email;
+  comConta = !!email;
+  abrirPagina();
   el('fConta').hidden = false;
   el('quem').textContent = email ?? '';
   avisar('stConta', '');
@@ -465,7 +502,7 @@ async function escolherTela() {
 }
 
 /** Trava o botão durante a ação e mostra o erro, se houver. */
-async function comBotao(id: string, aviso: 'stConta' | 'stEnvio' | 'stSessao', acao: () => Promise<void>) {
+async function comBotao(id: string, aviso: Aviso, acao: () => Promise<void>) {
   botao(id).disabled = true;
   try { await acao(); } catch (e) { avisar(aviso, msgErro(e), true); }
   botao(id).disabled = false;
@@ -478,16 +515,16 @@ el<HTMLFormElement>('fConta').onsubmit = e => {
     await nuvem.entrar(campo('email').value.trim(), campo('senha').value);
     campo('senha').value = '';
     await escolherTela();
-    botao('btCam').focus();
+    el(naLista() ? 'tituloSinais' : 'btCam').focus();
   });
 };
 botao('btSair').onclick = async () => {
   esperarEscolha(null);
   if (fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); }
-  await comBotao('btSair', 'stEnvio', async () => { await nuvem.sair(); await escolherTela(); avisar('stConta', 'Você saiu.'); campo('email').focus(); });
+  await comBotao('btSair', naLista() ? 'stBaixar' : 'stEnvio', async () => { await nuvem.sair(); await escolherTela(); avisar('stConta', 'Você saiu.'); campo('email').focus(); });
   atualizarBotoes();
 };
-const enviarTudo = (id: string, st: 'stEnvio' | 'stSessao') => comBotao(id, st, async () => {
+const enviarTudo = (id: string, st: Aviso) => comBotao(id, st, async () => {
   if (!banco.listar().length) { avisar(st, 'Nenhuma gravação neste aparelho ainda.'); return; }
   avisar(st, 'Enviando.');
   const n = await nuvem.enviar(banco.listar(), pct => avisar(st, `Enviando: ${Math.round(pct)}%`));
@@ -495,31 +532,33 @@ const enviarTudo = (id: string, st: 'stEnvio' | 'stSessao') => comBotao(id, st, 
 });
 
 /** Traz do banco e guarda: completa o rosto das que estão sem ele e, com `todas`, baixa as que faltam. */
-async function trazer(todas: boolean): Promise<{ novas: number; rostos: number }> {
+async function trazer(todas: boolean, st: Aviso): Promise<{ novas: number; rostos: number }> {
   const r = { novas: 0, rostos: 0 }, semRosto = banco.listar().filter(a => !banco.temRosto(a.quadros)).map(a => a.id);
   if (!todas && !semRosto.length) return r;
   await nuvem.baixar(new Set(banco.listar().map(a => a.id)), semRosto, todas, async a => {
     const ja = banco.listar().find(x => x.id === a.id) ?? banco.igualA(a.quadros);
     if (ja) { if (await banco.completarRosto(ja.id, a.quadros)) r.rostos++; }
     else { await banco.guardar(a); r.novas++; }
-  }, pct => avisar('stEnvio', `Baixando: ${Math.round(pct)}%`));
+  }, pct => avisar(st, `Baixando: ${Math.round(pct)}%`));
   if (r.rostos && !r.novas) animarModelo(); // o sinal aberto na tela já ganha o rosto
   return r;
 }
 /** Ao abrir o app, conserta sozinho os sinais que foram anexados sem o rosto. Sem internet, tenta na próxima vez. */
 async function buscarRostos() {
+  const st = naLista() ? 'stBaixar' : 'stEnvio';
   try {
-    const { rostos } = await trazer(false);
-    avisar('stEnvio', rostos ? `Completei o rosto de ${rostos} ${rostos > 1 ? 'sinais' : 'sinal'}.` : '');
-  } catch { avisar('stEnvio', ''); }
+    const { rostos } = await trazer(false, st);
+    avisar(st, rostos ? `Completei o rosto de ${rostos} ${rostos > 1 ? 'sinais' : 'sinal'}.` : '');
+  } catch { avisar(st, ''); }
 }
-botao('btBaixar').onclick = () => comBotao('btBaixar', 'stEnvio', async () => {
-  avisar('stEnvio', 'Procurando no banco.');
-  const { novas, rostos } = await trazer(true);
+botao('btBaixar').onclick = () => comBotao('btBaixar', 'stBaixar', async () => {
+  avisar('stBaixar', 'Procurando no banco.');
+  const { novas, rostos } = await trazer(true, 'stBaixar');
   if (novas) { atualizarLista(); abrirPessoas(); }
-  avisar('stEnvio', [novas ? `Baixei ${novas} ${novas > 1 ? 'gravações' : 'gravação'}.` : '', rostos ? `Completei o rosto de ${rostos}.` : ''].filter(Boolean).join(' ') || 'Este aparelho já tem tudo.');
+  avisar('stBaixar', [novas ? `Baixei ${novas} ${novas > 1 ? 'gravações' : 'gravação'}.` : '', rostos ? `Completei o rosto de ${rostos}.` : ''].filter(Boolean).join(' ') || 'Este aparelho já tem tudo.');
 });
 botao('btEnviar').onclick = () => enviarTudo('btEnviar', 'stEnvio');
+botao('btEnviarLista').onclick = () => enviarTudo('btEnviarLista', 'stBaixar');
 botao('btEnviarSessao').onclick = () => enviarTudo('btEnviarSessao', 'stSessao');
 
 // Sessão ---------------------------------------------------------------------
@@ -704,13 +743,13 @@ function animar(c: HTMLCanvasElement, quadros: Quadro[]) {
   };
   passo();
 }
-/** Anima o que a aba aberta mostra: o sinal para praticar ou o trecho achado no vídeo. */
+/** Anima o que a página ou a aba aberta mostra: o sinal escolhido na lista, o sinal para praticar ou o trecho achado no vídeo. */
 function animarModelo() {
   cancelAnimationFrame(animacao);
   ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
   const praticar = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
-  if (!el('pP').hidden && praticar) animar(modelo, praticar);
-  else if (!el('pG').hidden && visto) animar(el<HTMLCanvasElement>('visto'), gravacoesDe(visto.sinal)[visto.vez].quadros);
+  if (!el('sinais').hidden) { if (visto) animar(el<HTMLCanvasElement>('visto'), gravacoesDe(visto.sinal)[visto.vez].quadros); }
+  else if (!el('pP').hidden && praticar) animar(modelo, praticar);
   else if (!el('pM').hidden && mapaVisto) animar(el<HTMLCanvasElement>('mapa'), mapaVisto.quadros);
   else if (!el('pV').hidden && trechos[noTrecho]) animar(el<HTMLCanvasElement>('trecho'), trechos[noTrecho].quadros);
 }
