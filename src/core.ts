@@ -60,6 +60,13 @@ const SORRISO_CLARO = 0.68;
 
 const N = 32; // quadros após reamostragem
 const PRESENCA_MINIMA = 0.4; // fração de quadros para a mão contar como usada
+/**
+ * Mão parada embaixo, fora do sinal: punho abaixo de `y` e quase sem subir nem descer (em larguras de ombro).
+ * Nas gravações reais, a mão parada fica em 0,89 a 0,93 e varia até 0,04; a mão baixa de um sinal, em 0,71 e 0,11.
+ */
+const REPOUSO = { y: 0.8, variacao: 0.08 };
+/** Punho abaixo daqui no começo ou no fim: a mão ainda está subindo ou já desceu. De 0,65 a 0,75 o acerto foi igual. */
+const ESPERA_Y = 0.7;
 const FALHA_MAXIMA_MS = 400; // sumiço da mão tolerado dentro de um sinal
 const LADOS: Lado[] = ['d', 'e'];
 
@@ -170,8 +177,15 @@ function preencher<T>(l: (T | null)[]): (T | null)[] {
   return r;
 }
 
-function medir(qs: Quadro[]): Medidas {
-  const dur = qs[qs.length - 1].t || 1;
+/** Tira o começo e o fim em que nenhuma mão subiu ainda: esperar ou baixar a mão não é parte do sinal. */
+function cortarEspera(qs: Quadro[]): Quadro[] {
+  const subiu = (q: Quadro) => LADOS.some(k => { const h = q[k]; return h !== null && h[0][1] < ESPERA_Y * 1000; });
+  const r = qs.slice(Math.max(0, qs.findIndex(subiu)), qs.findLastIndex(subiu) + 1);
+  return r.length < 6 ? qs : r.map(q => ({ ...q, t: q.t - r[0].t }));
+}
+
+function medir(inteiro: Quadro[]): Medidas {
+  const qs = cortarEspera(inteiro), dur = qs[qs.length - 1].t || 1;
   const idx = Array.from({ length: N }, (_, k) => {
     const t = dur * k / (N - 1);
     let i = 0;
@@ -182,9 +196,16 @@ function medir(qs: Quadro[]): Medidas {
   const mao = { d: lado('d'), e: lado('e') };
   const vistas = (k: Lado) => mao[k].filter((m): m is MedidaMao => m !== null);
   const centro = (k: Lado): [number, number] => { const v = vistas(k); return v.length ? [media(v.map(m => m.loc[0])), media(v.map(m => m.loc[1]))] : [0, 0]; };
+  const presente = (k: Lado) => vistas(k).length / N >= PRESENCA_MINIMA;
+  const parada = (k: Lado) => {
+    const y = vistas(k).map(m => m.loc[1]).sort((a, b) => a - b), em = (f: number) => y[Math.floor(f * (y.length - 1))];
+    return y.length > 0 && em(0.5) > REPOUSO.y && em(0.9) - em(0.1) < REPOUSO.variacao;
+  };
+  // Só ignora a mão parada se a outra faz o sinal.
+  const ativa = (k: Lado, outra: Lado) => presente(k) && !(parada(k) && presente(outra) && !parada(outra));
   return {
     mao,
-    ativa: { d: vistas('d').length / N >= PRESENCA_MINIMA, e: vistas('e').length / N >= PRESENCA_MINIMA },
+    ativa: { d: ativa('d', 'e'), e: ativa('e', 'd') },
     centro: { d: centro('d'), e: centro('e') },
     rosto: idx.map(i => medirRosto(qs[i].f)),
     sorriso: medirSorriso(qs),

@@ -18,8 +18,8 @@ function mao(cx: number, cy: number, dedos: number[], giro: number, lado: number
   return pts.map(([px, y, z]) => { const x = px * lado; return { x: (cx + (x * C - y * S) * tam + r()) / PROP, y: cy + (x * S + y * C) * tam + r(), z: (z * tam + r()) / PROP }; });
 }
 
-interface Opcoes { dedos?: number[]; giro?: number; dy?: number; caminho?: 'h' | 'v'; duas?: boolean; n?: number; escala?: number; desloca?: number; some?: [number, number]; boca?: [largura: number, cantos: number] }
-function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas = false, n = 60, escala = 1, desloca = 0, some, boca }: Opcoes = {}): Quadro[] | null {
+interface Opcoes { dedos?: number[]; giro?: number; dy?: number; caminho?: 'h' | 'v'; duas?: boolean; outraEm?: [y: number, balanco: number]; n?: number; escala?: number; desloca?: number; some?: [number, number]; boca?: [largura: number, cantos: number] }
+function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas = false, outraEm, n = 60, escala = 1, desloca = 0, some, boca }: Opcoes = {}): Quadro[] | null {
   const pt = (x: number, y: number): [number, number] => [0.667 + (x - 0.667) * escala + desloca, 0.5 + (y - 0.5) * escala];
   const corpo: Record<number, [number, number]> = { 11: [0.8, 0.55], 12: [0.53, 0.55], 13: [0.85, 0.75], 14: [0.48, 0.75], 15: [0.8, 0.8], 16: [0.5, 0.6] };
   // Olhos a 0,08 um do outro; a boca é dada em relação a essa distância.
@@ -33,7 +33,7 @@ function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas 
     return lerQuadro({
       poseLandmarks: Array.from({ length: 33 }, (_, k) => { const [x, y] = pt(...(corpo[k] ?? [0.667, 0.3])); return { x: x / PROP, y, z: 0 }; }),
       rightHandLandmarks: visivel ? mao(...pt(0.5 + mx, 0.6 + dy + my), dedos, giro, 1, 0.09 * escala) : undefined,
-      leftHandLandmarks: duas ? mao(...pt(0.84 - mx, 0.6 + dy + my), dedos, -giro, -1, 0.09 * escala) : undefined,
+      leftHandLandmarks: outraEm ? mao(...pt(0.75, outraEm[0] + outraEm[1] * Math.sin(a)), [0, 0, 0, 0, 0], 0, -1, 0.09 * escala) : duas ? mao(...pt(0.84 - mx, 0.6 + dy + my), dedos, -giro, -1, 0.09 * escala) : undefined,
       faceLandmarks: Array.from({ length: 468 }, (_, k) => { const [x, y] = rosto[k] ?? [0.667 + Math.sin(k * 7) * 0.06, 0.3 + Math.cos(k * 3) * 0.08]; return { x: x / PROP, y, z: 0 }; }),
     }, i * 33, PROP);
   }));
@@ -62,6 +62,26 @@ describe('comparar', () => {
     const r = contra({ duas: true });
     expect(r.maos).toBe(false);
     expect(r.total).toBeLessThanOrEqual(40);
+  });
+  it('ignora a outra mão parada embaixo, no modelo ou na tentativa', () => {
+    const comMaoParada = sinal({ outraEm: [0.8, 0] })!;
+    for (const r of [comparar(modelo, comMaoParada)!, comparar(comMaoParada, modelo)!, comparar(comMaoParada, espelhar(modelo))!]) {
+      expect(r.maos).toBe(true);
+      expect(r.total).toBeGreaterThan(85);
+    }
+  });
+  it.each<[string, [number, number]]>([['baixa que se move', [0.8, 0.05]], ['parada na altura do peito', [0.7, 0]]])(
+    'conta a outra mão %s', (_, outraEm) => expect(contra({ outraEm }).maos).toBe(false));
+  it('não conta a espera com a mão embaixo antes e depois do sinal', () => {
+    const baixa = (q: Quadro, t: number): Quadro => ({ ...q, t, d: q.d!.map(([x, y, z]) => [x, y + 900, z]) });
+    const fim = modelo.at(-1)!, n = 25, passo = 33;
+    const comEspera = [
+      ...Array.from({ length: n }, (_, i) => baixa(modelo[0], i * passo)),
+      ...modelo.map(q => ({ ...q, t: q.t + n * passo })),
+      ...Array.from({ length: n }, (_, i) => baixa(fim, fim.t + (n + i + 1) * passo)),
+    ];
+    expect(comparar(modelo, comEspera)!.total).toBeGreaterThan(95);
+    expect(comparar(comEspera, modelo)!.total).toBeGreaterThan(95);
   });
   it('aceita canhoto', () => expect(comparar(modelo, espelhar(sinal()!))!.total).toBeGreaterThan(85));
 });
