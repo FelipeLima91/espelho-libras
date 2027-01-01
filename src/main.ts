@@ -34,6 +34,10 @@ let rodando = false;
 let ocupado = false; // contagem, gravação ou extração em andamento
 let gravacao: QuadroBruto[] | null = null;
 let animacao = 0;
+/** Abas de cada página, e a que ficou aberta em cada uma. */
+const ABAS = { gravar: ['S', 'G', 'V', 'M'], praticar: ['P', 'A'] } as const;
+type Aba = typeof ABAS[keyof typeof ABAS][number];
+const abaDe: Record<keyof typeof ABAS, Aba> = { gravar: 'S', praticar: 'P' };
 /** O que a pessoa pediu durante a sessão. */
 let pedido: 'refazer' | 'pular' | 'parar' | null = null;
 /** De onde vem o palpite em Adivinhar: gravações do aparelho ou modelo treinado. */
@@ -65,7 +69,9 @@ const espelharVideo = (sim: boolean) => { video.classList.toggle('espelhado', si
 
 function atualizarBotoes() {
   const livre = !!fluxo && !ocupado;
-  if (ocupado) el('irSinais').setAttribute('aria-disabled', 'true'); else el('irSinais').removeAttribute('aria-disabled');
+  for (const a of document.querySelectorAll('#topo nav a')) {
+    if (ocupado && !a.hasAttribute('aria-current')) a.setAttribute('aria-disabled', 'true'); else a.removeAttribute('aria-disabled');
+  }
   botao('btGrav').disabled = !livre;
   botao('btDeNovo').disabled = pendente?.origem === 'camera' ? !livre : ocupado;
   botao('btMesmoAssim').disabled = ocupado;
@@ -406,7 +412,7 @@ function atualizarLista() {
     li.append(texto, ver, apagar);
     return li;
   }));
-  if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum neste aparelho ainda. Grave um sinal no Início ou toque em Baixar do banco.'; el('lista').append(li); }
+  if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum neste aparelho ainda. Grave um sinal ou toque em Baixar do banco.'; el('lista').append(li); }
   el('buscar').hidden = !nomes.length;
   if (!nomes.length) el<HTMLDetailsElement>('arquivos').open = true; // sem sinais, baixar é o que há para fazer aqui
   filtrarLista();
@@ -461,32 +467,41 @@ type Aviso = 'stConta' | 'stEnvio' | 'stSessao' | 'stBaixar';
 function avisar(id: Aviso, t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
 
 let comConta = false;
-const naLista = () => location.hash === '#sinais';
-/** Mostra a página do endereço: Início ou Todos os sinais. Assim o botão Voltar do navegador funciona. */
+type Pagina = 'gravar' | 'praticar' | 'sinais';
+const PAGINAS: Record<Pagina, { link: string; titulo: string }> = {
+  gravar: { link: 'irGravar', titulo: 'Gravar' },
+  praticar: { link: 'irPraticar', titulo: 'Praticar' },
+  sinais: { link: 'irSinais', titulo: 'Todos os sinais' },
+};
+let pagina: Pagina = 'gravar';
+const naLista = () => pagina === 'sinais';
+/** Mostra a página do endereço. Assim o botão Voltar do navegador funciona. Gravar e Praticar usam a mesma câmera, com abas diferentes. */
 function abrirPagina() {
-  if (ocupado && naLista()) { // sair no meio perderia a gravação ou a leitura do vídeo
-    history.replaceState(null, '', '#inicio');
+  const pedida = location.hash.slice(1), nova: Pagina = pedida === 'praticar' || pedida === 'sinais' ? pedida : 'gravar';
+  if (ocupado && nova !== pagina) { // sair no meio perderia a gravação ou a leitura do vídeo
+    history.replaceState(null, '', `#${pagina}`);
     dizer('Espere terminar antes de mudar de página.', true);
     return;
   }
+  pagina = nova;
   const lista = comConta && naLista();
   if (lista && fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); atualizarBotoes(); }
   el('login').hidden = comConta;
   el('topo').hidden = !comConta;
   el('app').hidden = !comConta || lista;
   el('sinais').hidden = !lista;
-  for (const [id, aqui] of [['irInicio', !lista], ['irSinais', lista]] as const) {
-    if (aqui) el(id).setAttribute('aria-current', 'page'); else el(id).removeAttribute('aria-current');
+  for (const [p, { link }] of Object.entries(PAGINAS)) {
+    if (p === pagina) el(link).setAttribute('aria-current', 'page'); else el(link).removeAttribute('aria-current');
   }
-  document.title = lista ? 'Todos os sinais | Espelho de Sinais' : 'Espelho de Sinais';
-  animarModelo();
+  document.title = comConta ? `${PAGINAS[pagina].titulo} | Espelho de Sinais` : 'Espelho de Sinais';
+  if (pagina === 'sinais') animarModelo(); else trocarAba(abaDe[pagina]);
 }
 window.addEventListener('hashchange', () => {
-  const antes = el('sinais').hidden;
+  const antes = pagina;
   abrirPagina();
-  if (!comConta || antes === el('sinais').hidden) return;
+  if (!comConta || antes === pagina) return;
   scrollTo(0, 0);
-  el(antes ? 'tituloSinais' : 'btCam').focus({ preventScroll: true });
+  el(pagina === 'sinais' ? 'tituloSinais' : `t${abaDe[pagina]}`).focus({ preventScroll: true });
 });
 
 /** Mostra o app se há conta aberta; senão, a tela de login. O banco é protegido pelas regras dele, não por esta tela. */
@@ -1117,22 +1132,22 @@ botao('btGuardarM').onclick = async () => {
 
 // Abas -----------------------------------------------------------------------
 
-const ABAS = ['S', 'G', 'P', 'A', 'V', 'M'] as const;
-function trocarAba(k: typeof ABAS[number]) {
-  for (const i of ABAS) {
+function trocarAba(k: Aba) {
+  const daPagina: readonly Aba[] = pagina === 'praticar' ? ABAS.praticar : ABAS.gravar;
+  for (const i of [...ABAS.gravar, ...ABAS.praticar]) {
     const ativa = i === k;
+    el(`t${i}`).hidden = !daPagina.includes(i);
     el(`t${i}`).setAttribute('aria-selected', String(ativa));
     el(`t${i}`).tabIndex = ativa ? 0 : -1;
     el(`p${i}`).hidden = !ativa;
   }
   animarModelo();
 }
-for (const k of ABAS) el(`t${k}`).onclick = () => trocarAba(k);
+for (const p of ['gravar', 'praticar'] as const) for (const k of ABAS[p]) el(`t${k}`).onclick = () => { abaDe[p] = k; trocarAba(k); };
 document.querySelector<HTMLElement>('[role=tablist]')!.onkeydown = e => {
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const atual = ABAS.findIndex(a => !el(`p${a}`).hidden), passo = e.key === 'ArrowRight' ? 1 : -1;
-  const k = ABAS[(atual + passo + ABAS.length) % ABAS.length];
-  trocarAba(k);
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || pagina === 'sinais') return;
+  const abas: readonly Aba[] = ABAS[pagina], k = abas[(abas.indexOf(abaDe[pagina]) + (e.key === 'ArrowRight' ? 1 : -1) + abas.length) % abas.length];
+  el(`t${k}`).click();
   el(`t${k}`).focus();
 };
 

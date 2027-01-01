@@ -19,10 +19,18 @@
   </div>
 </main>
 <div id="topo" hidden>
-  <nav aria-label="Páginas"><a id="irInicio" href="#inicio">Início</a><a id="irSinais" href="#sinais">Todos os sinais</a></nav>
+  <nav aria-label="Páginas"><a id="irGravar" href="#gravar">Gravar</a><a id="irPraticar" href="#praticar">Praticar</a><a id="irSinais" href="#sinais">Todos os sinais</a></nav>
   <div class="conta"><span>Conta: <b id="quem"></b></span><button id="btSair">Sair</button></div>
 </div>
 <main id="app" hidden>
+<div role="tablist" aria-label="O que fazer">
+  <button role="tab" id="tS" aria-controls="pS" aria-selected="true">Várias palavras</button>
+  <button role="tab" id="tG" aria-controls="pG" aria-selected="false" tabindex="-1">Um sinal</button>
+  <button role="tab" id="tV" aria-controls="pV" aria-selected="false" tabindex="-1">Achar em vídeo</button>
+  <button role="tab" id="tM" aria-controls="pM" aria-selected="false" tabindex="-1">Anexar mapas</button>
+  <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1" hidden>Repetir um sinal</button>
+  <button role="tab" id="tA" aria-controls="pA" aria-selected="false" tabindex="-1" hidden>Adivinhar</button>
+</div>
 <section aria-label="Câmera">
   <div id="placa" hidden>
     <p id="passoSessao"></p>
@@ -49,14 +57,6 @@
     <label for="pessoa">Quem faz os sinais?</label>
     <div class="lin"><select id="pessoa" aria-describedby="dicaPessoa"></select><button id="btPessoa">Nova pessoa</button></div>
     <p class="mut" id="dicaPessoa">Troque quando outra pessoa for gravar. Nenhum nome é guardado, só um código sorteado. Criança só com autorização do responsável.</p>
-  </div>
-  <div role="tablist" aria-label="Modo">
-    <button role="tab" id="tS" aria-controls="pS" aria-selected="true">Sessão</button>
-    <button role="tab" id="tG" aria-controls="pG" aria-selected="false" tabindex="-1">Gravar</button>
-    <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1">Praticar</button>
-    <button role="tab" id="tA" aria-controls="pA" aria-selected="false" tabindex="-1">Adivinhar</button>
-    <button role="tab" id="tV" aria-controls="pV" aria-selected="false" tabindex="-1">Achar em vídeo</button>
-    <button role="tab" id="tM" aria-controls="pM" aria-selected="false" tabindex="-1">Anexar mapas</button>
   </div>
   <div id="pS" role="tabpanel" aria-labelledby="tS">
     <div class="card" id="fimSessao" tabindex="-1" hidden>

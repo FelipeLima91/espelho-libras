@@ -27,13 +27,15 @@ Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authe
 
 Antes de gravar, confira **Quem faz os sinais?** e troque quando outra pessoa for gravar. Nenhum nome é guardado, só um código sorteado.
 
-1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco. O botão **Enviar gravações** também aparece em todas as abas.
-2. **Gravar:** escreva o nome do sinal e grave pela câmera, 3 vezes ou mais. Em Sinais em vídeos, escolha um ou mais vídeos de até 15 segundos, com um sinal em cada um: o app guarda os pontos e descarta o vídeo.
-3. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
-4. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
-5. **Achar em vídeo:** abra um vídeo de até 2 minutos. O app procura os sinais gravados no aparelho, mostra cada trecho em pontos e pergunta se acertou. O que você confirma vira gravação.
-6. **Anexar mapas:** escolha arquivos JSON com pontos do MediaPipe (corpo e mãos). O app converte, mostra a animação, deixa corrigir os nomes dos sinais e guarda.
-7. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
+O app tem três páginas: **Gravar** (itens 1 a 4), **Praticar** (5 e 6) e **Todos os sinais** (7).
+
+1. **Várias palavras:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco. O botão **Enviar gravações** também aparece nas três páginas.
+2. **Um sinal:** escreva o nome do sinal e grave pela câmera, 3 vezes ou mais. Em Sinais em vídeos, escolha um ou mais vídeos de até 15 segundos, com um sinal em cada um: o app guarda os pontos e descarta o vídeo.
+3. **Achar em vídeo:** abra um vídeo de até 2 minutos. O app procura os sinais gravados no aparelho, mostra cada trecho em pontos e pergunta se acertou. O que você confirma vira gravação.
+4. **Anexar mapas:** escolha arquivos JSON com pontos do MediaPipe (corpo e mãos). O app converte, mostra a animação, deixa corrigir os nomes dos sinais e guarda.
+5. **Repetir um sinal:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
+6. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
+7. **Todos os sinais:** pesquise, toque em Ver para assistir ao sinal em pontos ou apague. Em **Banco e arquivos**, **Baixar do banco** traz o que falta no aparelho e **Exportar JSON** leva as gravações para outro computador ou para treinar um modelo.
 
 ## Comandos
 
