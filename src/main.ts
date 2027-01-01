@@ -53,6 +53,8 @@ let pararLeitura = false;
 let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
 /** Gravação aberta na tela Ver todos os sinais. */
 let visto: { sinal: string; vez: number } | null = null;
+/** Sinal que acabou de ser gravado, repetindo na janela Guardado. */
+let recem: Quadro[] | null = null;
 /** Mapa de marcação que aparece na conferência. */
 let mapaVisto: Mapa | null = null;
 let noTrecho = 0, guardadosV = 0;
@@ -278,9 +280,46 @@ async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem
   try {
     await banco.guardar(novaAmostra(sinal, quadros, origem));
     dizer(`"${sinal}" guardado: ${quadros.length} quadros, ${Math.round(JSON.stringify(quadros).length / 1024)} KB. Nenhum vídeo foi salvo.`);
-  } catch { dizer('Não consegui guardar. O espaço do navegador pode estar cheio.', true); }
+  } catch { dizer('Não consegui guardar. O espaço do navegador pode estar cheio.', true); atualizarLista(); return; }
   atualizarLista();
+  abrirPronto(sinal, quadros);
 }
+
+// Janela Guardado ------------------------------------------------------------
+
+const pronto = el<HTMLDialogElement>('pronto');
+/** Faz a janela crescer a partir de um botão, ou encolher de volta para ele. Quem pediu menos movimento no aparelho não vê a animação. */
+function mover(janela: HTMLElement, botaoDeOrigem: HTMLElement, abrindo: boolean): Promise<unknown> {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  const b = botaoDeOrigem.getBoundingClientRect(), j = janela.getBoundingClientRect();
+  const x = b.left + b.width / 2 - j.left - j.width / 2;
+  const y = Math.min(Math.max(b.top + b.height / 2, 0), innerHeight) - j.top - j.height / 2; // o botão pode estar fora da tela
+  const longe = { opacity: 0, transform: `translate(${x}px, ${y}px) scale(.08)` }, perto = { opacity: 1, transform: 'none' };
+  return janela.animate(abrindo ? [longe, { opacity: 1, offset: .35 }, perto] : [perto, longe],
+    abrindo ? { duration: 600, easing: 'cubic-bezier(.3, 1.25, .5, 1)' } : { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+}
+function abrirPronto(sinal: string, quadros: Quadro[]) {
+  const n = gravacoesDe(sinal).length;
+  recem = quadros;
+  el('nomePronto').textContent = sinal;
+  el('quantasPronto').textContent = `${n} ${n > 1 ? 'gravações' : 'gravação'} deste sinal.${n < REPETICOES ? ` O ideal é ter ${REPETICOES} ou mais.` : ''}`;
+  pronto.showModal();
+  void mover(pronto, botao('btGrav'), true);
+  animarModelo();
+}
+async function fecharPronto() {
+  if (!recem) return;
+  recem = null;
+  await mover(pronto, botao('btGrav'), false);
+  pronto.close();
+  for (const a of pronto.getAnimations()) a.cancel();
+  animarModelo();
+  botao('btGrav').focus({ preventScroll: true });
+}
+pronto.oncancel = e => { e.preventDefault(); void fecharPronto(); };
+pronto.onclick = e => { if (e.target === pronto) void fecharPronto(); }; // toque fora da janela
+botao('btFecharPronto').onclick = fecharPronto;
+botao('btMaisUma').onclick = async () => { await fecharPronto(); botao('btGrav').click(); };
 
 botao('btGrav').onclick = async () => { const n = lerNome(); if (n && await comCamera()) await salvar(n, await capturar(), 'camera'); };
 botao('btArq').onclick = () => campo('arq').click();
@@ -492,6 +531,7 @@ function abrirPagina() {
     return;
   }
   if (nova !== pagina) {
+    if (recem) { recem = null; pronto.close(); }
     if (fluxo) desligar();
     esperarEscolha(null);
     dizer('');
@@ -709,6 +749,7 @@ botao('btSessao').onclick = async () => {
   el('textoFim').textContent = `Gravações guardadas neste aparelho: ${guardadas}.${faltaram.length ? ` Faltou completar: ${faltaram.join(', ')}.` : ''}`;
   botao('btEnviarSessao').disabled = !banco.listar().length;
   el('fimSessao').scrollIntoView({ block: 'start' });
+  void mover(el('fimSessao'), botao('btSessao'), true);
   el('fimSessao').focus({ preventScroll: true });
 };
 botao('btRefazer').onclick = () => { pedido = 'refazer'; };
@@ -781,6 +822,7 @@ function animarModelo() {
   ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
   const praticar = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
   if (el('app').hidden) return;
+  if (recem) { animar(el<HTMLCanvasElement>('recem'), recem); return; }
   if (!el('pL').hidden) { if (visto) animar(el<HTMLCanvasElement>('visto'), gravacoesDe(visto.sinal)[visto.vez].quadros); }
   else if (!el('pP').hidden && praticar) animar(modelo, praticar);
   else if (!el('pM').hidden && mapaVisto) animar(el<HTMLCanvasElement>('mapa'), mapaVisto.quadros);

@@ -60,7 +60,7 @@ label{font-weight:600}
 .trilho i{display:block;height:100%;background:var(--ok)}
 .trilho i.m{background:#b07800}.trilho i.b{background:var(--bad)}
 #veredito{font-size:24px;font-weight:750;margin:4px 0 8px}
-#modelo,#trecho,#mapa,#visto{width:100%;aspect-ratio:4/3;background:#0f191e;border-radius:10px;display:block}
+#modelo,#trecho,#mapa,#visto,#recem{width:100%;aspect-ratio:4/3;background:#0f191e;border-radius:10px;display:block}
 ul{list-style:none;padding:0;margin:0}
 li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
 li:first-child{border:0}
@@ -100,6 +100,13 @@ fieldset .mut{margin:0 0 8px}
 .em-sessao footer,.em-sessao #barraTopo,.em-sessao #paineis,.em-sessao #daCamera,.em-sessao #status{display:none}
 .em-sessao #app{display:block;max-width:640px;padding-top:12px}
 .em-sessao .palco{width:min(100%,calc(56svh*var(--formato,4/3)))}
+#pronto{width:min(92vw,440px);max-height:92vh;overflow:auto;padding:20px;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 24px 70px #0008;text-align:center}
+#pronto::backdrop{background:#17242b99}
+#pronto h2{margin:0;color:var(--ok);font-size:22px}
+#pronto p{margin:8px 0 14px}
+#nomePronto{font-size:min(10vw,42px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+#nomePronto::first-letter{text-transform:uppercase}
+#pronto #quantasPronto{margin:12px 0}
 footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #palpite1{font-size:min(12vw,56px);font-weight:800;line-height:1.1;margin:0 0 12px;overflow-wrap:anywhere}
 #palpite1::first-letter{text-transform:uppercase}
