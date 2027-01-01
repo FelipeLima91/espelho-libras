@@ -28,7 +28,7 @@ Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authe
 1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco.
 2. **Gravar:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
 3. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
-4. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo.
+4. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
 5. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
 
 ## Comandos
@@ -50,3 +50,5 @@ Pontos de rosto e mãos podem ser dados pessoais. Peça autorização a quem gra
 ## Direitos
 
 © 2026 Felipe Lima. Todos os direitos reservados. Não é permitido copiar nem usar sem autorização por escrito. Veja [LICENSE](LICENSE).
+
+O modelo em `public/modelo/` foi treinado com a [MINDS-Libras](https://doi.org/10.5281/zenodo.2667329), de Sílvia G. M. Almeida, Tamires M. Rezende, Gabriela T. B. Almeida, Andreia C. R. Toffolo e Frederico G. Guimarães, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br). Os vídeos foram convertidos em pontos e não fazem parte deste repositório.
