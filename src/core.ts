@@ -67,6 +67,12 @@ const PRESENCA_MINIMA = 0.4; // fração de quadros para a mão contar como usad
 const REPOUSO = { y: 0.8, variacao: 0.08 };
 /** Punho abaixo daqui no começo ou no fim: a mão ainda está subindo ou já desceu. De 0,65 a 0,75 o acerto foi igual. */
 const ESPERA_Y = 0.7;
+/**
+ * A câmera perdeu as mãos: menos que `minimo` dos quadros têm todas as mãos do sinal.
+ * Mão vista em menos que `ruido` dos quadros é engano do rastreador, não faz parte do sinal.
+ * Em 33 gravações reais, as boas têm 58% ou mais e as ruins 47% ou menos; engano chega a 3%, mão de verdade começa em 34%.
+ */
+const PERDA = { minimo: 0.5, ruido: 0.15 };
 const FALHA_MAXIMA_MS = 400; // sumiço da mão tolerado dentro de um sinal
 const LADOS: Lado[] = ['d', 'e'];
 
@@ -182,6 +188,13 @@ function cortarEspera(qs: Quadro[]): Quadro[] {
   const subiu = (q: Quadro) => LADOS.some(k => { const h = q[k]; return h !== null && h[0][1] < ESPERA_Y * 1000; });
   const r = qs.slice(Math.max(0, qs.findIndex(subiu)), qs.findLastIndex(subiu) + 1);
   return r.length < 6 ? qs : r.map(q => ({ ...q, t: q.t - r[0].t }));
+}
+
+/** Diz se o rastreio perdeu as mãos em boa parte do sinal. Aí a nota fala da câmera, não da pessoa. */
+export function perdeuMaos(quadros: Quadro[]): boolean {
+  const qs = cortarEspera(quadros), fracao = (f: (q: Quadro) => boolean) => qs.filter(f).length / qs.length;
+  const usadas = LADOS.filter(k => fracao(q => q[k] !== null) >= PERDA.ruido);
+  return fracao(q => usadas.every(k => q[k] !== null)) < PERDA.minimo;
 }
 
 function medir(inteiro: Quadro[]): Medidas {

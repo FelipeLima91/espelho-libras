@@ -1,6 +1,6 @@
 import './style.css';
 import * as banco from './banco';
-import { avaliar, lerQuadro, normalizar, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { avaliar, lerQuadro, normalizar, perdeuMaos, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar } from './rastreador';
@@ -21,11 +21,15 @@ const CONTAGEM = matchMedia('(pointer: coarse)').matches ? [5, 4, 3, 2, 1] : [3,
 const VIDEO_MAX_S = 15;
 const SEM_MAOS = 'Não vi mãos e ombros por tempo suficiente. Afaste um pouco e melhore a luz.';
 
+const PERDEU = 'O app perdeu as mãos de vista em boa parte do sinal. Tente com mais luz ou um pouco mais longe.';
+
 let fluxo: MediaStream | null = null;
 let rodando = false;
 let ocupado = false; // contagem, gravação ou extração em andamento
 let gravacao: QuadroBruto[] | null = null;
 let animacao = 0;
+/** Gravação em que as mãos sumiram: só é guardada se a pessoa quiser. */
+let pendente: { sinal: string; quadros: Quadro[]; origem: Amostra['origem'] } | null = null;
 
 const espera = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 const msgErro = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -42,6 +46,8 @@ const espelharVideo = (sim: boolean) => { video.classList.toggle('espelhado', si
 function atualizarBotoes() {
   const livre = !!fluxo && !ocupado;
   botao('btGrav').disabled = !livre;
+  botao('btDeNovo').disabled = pendente?.origem === 'camera' ? !livre : ocupado;
+  botao('btMesmoAssim').disabled = ocupado;
   botao('btTent').disabled = !livre || !banco.listar().length;
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
@@ -110,6 +116,7 @@ botao('btCam').onclick = async () => {
 
 /** Contagem visual e gravação dos pontos da câmera. */
 async function capturar(): Promise<Quadro[] | null> {
+  esperarEscolha(null);
   ocupar(true);
   el('palco').scrollIntoView({ block: 'start' });
   for (const n of CONTAGEM) { sobrepor(String(n), true); await espera(800); }
@@ -136,6 +143,38 @@ function lerNome(): string {
 
 async function salvar(sinal: string, quadros: Quadro[] | null, origem: Amostra['origem']) {
   if (!quadros) { dizer(SEM_MAOS, true); return; }
+  if (perdeuMaos(quadros)) {
+    dizer(`${PERDEU} Ainda não guardei.`, true);
+    esperarEscolha({ sinal, quadros, origem });
+    return;
+  }
+  await guardar(sinal, quadros, origem);
+}
+
+/** Mostra a escolha entre gravar de novo e guardar, ou esconde e descarta. */
+function esperarEscolha(p: typeof pendente) {
+  pendente = p;
+  el('perda').hidden = !p;
+  botao('btDeNovo').textContent = p?.origem === 'video' ? 'Descartar' : 'Gravar de novo';
+  atualizarBotoes();
+  if (p) botao('btDeNovo').focus();
+}
+botao('btDeNovo').onclick = async () => {
+  if (!pendente) return;
+  const { sinal, origem } = pendente;
+  if (origem === 'video') { esperarEscolha(null); dizer('Gravação descartada.'); campo('nome').focus(); return; }
+  await salvar(sinal, await capturar(), 'camera');
+  if (!pendente) botao('btGrav').focus();
+};
+botao('btMesmoAssim').onclick = async () => {
+  if (!pendente) return;
+  const { sinal, quadros, origem } = pendente;
+  esperarEscolha(null);
+  await guardar(sinal, quadros, origem);
+  campo('nome').focus();
+};
+
+async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem']) {
   try {
     await banco.guardar({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros });
     dizer(`"${sinal}" guardado: ${quadros.length} quadros, ${Math.round(JSON.stringify(quadros).length / 1024)} KB. Nenhum vídeo foi salvo.`);
@@ -150,6 +189,7 @@ campo('arq').onchange = async () => {
   const arquivo = campo('arq').files?.[0], nome = lerNome();
   campo('arq').value = '';
   if (!arquivo || !nome) return;
+  esperarEscolha(null);
   if (fluxo) desligar();
   ocupar(true);
   const url = URL.createObjectURL(arquivo);
@@ -268,6 +308,7 @@ el<HTMLFormElement>('fConta').onsubmit = e => {
   });
 };
 botao('btSair').onclick = async () => {
+  esperarEscolha(null);
   if (fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); }
   await comBotao('btSair', 'stEnvio', async () => { await nuvem.sair(); await escolherTela(); avisar('stConta', 'Você saiu.'); campo('email').focus(); });
   atualizarBotoes();
@@ -295,14 +336,20 @@ botao('btTent').onclick = async () => {
   const q = await capturar();
   if (!q) { dizer(SEM_MAOS, true); return; }
   dizer('Tentativa comparada e descartada.');
-  mostrar(avaliar([...banco.listar()], q, sinal), sinal);
+  mostrar(avaliar([...banco.listar()], q, sinal), sinal, perdeuMaos(q));
 };
 
-function mostrar({ resultado: r, melhor }: Avaliacao, sinal: string) {
+function mostrar({ resultado: r, melhor }: Avaliacao, sinal: string, perdeu: boolean) {
   el('res').hidden = false;
   el('medidas').replaceChildren();
   if (!r || !melhor) { el('veredito').textContent = 'Não deu para comparar'; el('dica').textContent = ''; return; }
   const minimo = Number(campo('rigor').value), ok = r.total >= minimo && melhor.sinal === sinal;
+  if (!ok && perdeu) {
+    el('veredito').textContent = 'A câmera não viu bem suas mãos';
+    el('veredito').style.color = 'var(--ink)';
+    el('dica').textContent = `${PERDEU} Essa tentativa não contou.`;
+    return;
+  }
   el('veredito').textContent = `${ok ? '✓ Acertou!' : '↻ Quase, tente de novo.'} Nota ${r.total}`;
   el('veredito').style.color = ok ? 'var(--ok)' : 'var(--bad)';
   for (const k of Object.keys(NOMES) as (keyof typeof NOMES)[]) {

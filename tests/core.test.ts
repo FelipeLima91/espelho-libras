@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, type Quadro, type Resultado } from '../src/core';
+import { amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, perdeuMaos, type Quadro, type Resultado } from '../src/core';
 
 /** Gerador de sinais sintéticos, com ruído repetível. */
 const PROP = 4 / 3;
@@ -96,6 +96,18 @@ describe('expressão', () => {
     expect(Math.abs(r.total - igual.total)).toBeLessThan(5);
   });
   it('não tira nota de quem sorri mais que o modelo', () => expect(comparar(sorriso, sorrisoLargo)!.exp).toBeGreaterThan(85));
+});
+
+describe('perdeuMaos', () => {
+  const duas = sinal({ duas: true })!;
+  const semEsquerda = (some: (i: number) => boolean) => duas.map((q, i) => some(i) ? { ...q, e: null } : q);
+  it('não avisa quando as mãos do sinal aparecem', () => {
+    expect(perdeuMaos(modelo)).toBe(false);
+    expect(perdeuMaos(duas)).toBe(false);
+    expect(perdeuMaos(semEsquerda(i => i % 4 === 0))).toBe(false);
+  });
+  it('avisa quando uma das mãos some em boa parte', () => expect(perdeuMaos(semEsquerda(i => i % 3 > 0))).toBe(true));
+  it('não confunde engano do rastreador com mão perdida', () => expect(perdeuMaos(semEsquerda(i => i > 2))).toBe(false));
 });
 
 describe('normalizar', () => {
