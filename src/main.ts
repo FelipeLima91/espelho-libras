@@ -1,7 +1,7 @@
 import './style.css';
 import { achar } from './achar';
 import * as banco from './banco';
-import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Fonte, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
 import { abrirJson, estrutura, lerMapas, MAXIMO_S, type Leitura, type Mapa } from './mapas';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
@@ -202,7 +202,7 @@ function abrirPessoas() {
     g = JSON.parse(localStorage.getItem(GUARDA_PESSOAS) ?? '{}');
   } catch { /* começa de novo */ }
   const salvas = Array.isArray(g.pessoas) ? g.pessoas.filter(ehCodigo) : [];
-  pessoas = [...new Set([...salvas, ...banco.listar().flatMap(a => (a.fonte ?? 'nossa') === 'nossa' ? a.pessoa ?? [] : [])])];
+  pessoas = [...new Set([...salvas, ...banco.listar().flatMap(a => a.origem === 'camera' ? a.pessoa ?? [] : [])])];
   if (!pessoas.length) pessoas = [novoCodigo()];
   mostrarPessoas(ehCodigo(g.atual) ? g.atual : pessoas[0]);
 }
@@ -251,10 +251,8 @@ botao('btMesmoAssim').onclick = async () => {
   campo('nome').focus();
 };
 
-/** Vídeo e mapa podem ser de outros, e a tela não pergunta: ficam só para estudo até alguém conferir. */
-const FONTE_DE_FORA: Fonte = 'pesquisa';
 const novaAmostra = (sinal: string, quadros: Quadro[], origem: Amostra['origem']): Amostra =>
-  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros, pessoa: pessoa(), fonte: origem === 'camera' ? 'nossa' : FONTE_DE_FORA });
+  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros, pessoa: pessoa(), fonte: 'nossa' });
 
 async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem']) {
   try {
@@ -838,7 +836,7 @@ campo('arqM').onchange = async () => {
     if (a.size > MAPA_MAX_MB * MB) { erros.push(`${a.name}: passa de ${MAPA_MAX_MB} MB, divida em partes`); continue; }
     try {
       const t = await a.text(), json = abrirJson(t);
-      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t, FONTE_DE_FORA);
+      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t);
       else anexos.push({ nome: a.name, json });
     } catch { erros.push(`${a.name}: não consegui abrir como JSON`); }
   }

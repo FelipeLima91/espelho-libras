@@ -12,7 +12,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 
 - `src/core.ts`: normalização, medidas e comparação. Puro: sem DOM e sem MediaPipe.
 - `src/achar.ts`: acha sinais do aparelho dentro de um vídeo longo (aba Achar em vídeo). Cada gravação desliza pelo vídeo; a pessoa confirma cada trecho, que vira uma gravação. Puro. `LIMITE` é folgado de propósito.
-- `src/mapas.ts`: lê JSON de pontos do MediaPipe feito por outros programas (aba Anexar mapas) e converte para o formato do app. Puro. Precisa do corpo, não só das mãos. Pessoa do arquivo vira código sorteado; `fonte` fica `pesquisa`. Formato desconhecido: a tela mostra a estrutura, sem valores, para adaptar o leitor.
+- `src/mapas.ts`: lê JSON de pontos do MediaPipe feito por outros programas (aba Anexar mapas) e converte para o formato do app. Puro. Precisa do corpo, não só das mãos. Pessoa do arquivo vira código sorteado; Formato desconhecido: a tela mostra a estrutura, sem valores, para adaptar o leitor.
 - `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
 - `src/banco.ts`: IndexedDB, exportação e importação.
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
@@ -40,7 +40,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 
 ## Pessoa e fonte
 
-- Cada gravação guarda `pessoa`, um código sorteado no aparelho (`p` e 8 caracteres). Nunca guarde nome, apelido ou iniciais: o banco recusa. O código só serve para testar com pessoas que o modelo nunca viu. Guarda também `fonte`: `nossa`, `livre` (licença permite vender) ou `pesquisa` (só estudo). As antigas não têm `pessoa`. A tela não pergunta a fonte (o Felipe pediu para tirar): câmera vira `nossa`, vídeo e mapa viram `pesquisa`. Antes de usar um desses em produto vendido, confira a origem e mude no banco.
+- Cada gravação guarda `pessoa`, um código sorteado no aparelho (`p` e 8 caracteres). Nunca guarde nome, apelido ou iniciais: o banco recusa. O código só serve para testar com pessoas que o modelo nunca viu. Guarda também `fonte`: `nossa`, `livre` (licença permite vender) ou `pesquisa` (só estudo). As antigas não têm `pessoa`. A tela não pergunta a fonte: o Felipe decidiu que tudo o que entra pelo app (câmera, vídeo e mapa) é `nossa`. Bases de outros autores entram só pelo banco, com `base` e a licença.
 - No banco, a tabela `gravacoes` tem tudo. `base` vazia é do app; `minds` e `uece` são bases de estudo, com créditos e licenças em `bases`. O app só envia e apaga linhas com `base` vazia.
 - Modelo que vai para produto vendido só usa `nossa` e `livre`. `treino/treinar.py` já separa.
 - Não misture a mesma pessoa no treino e no teste: o acerto sai maior do que é.
