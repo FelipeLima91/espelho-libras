@@ -12,11 +12,11 @@ Resumo técnico para evoluir o Espelho de Sinais sem inviabilizar o custo do jog
 
 Para um jogo educativo de sinais isolados, rodar tudo no aparelho mantém o custo de inferência zerado por jogador e preserva a privacidade (nenhum vídeo sai do aparelho).
 
-## Fase 1: Melhorias de captura (feitas nesta branch)
+## Fase 1: Melhorias de captura (feitas)
 
 - Evitar quadros repetidos em telas de 60 a 120 Hz checando `video.currentTime` antes de enviar ao MediaPipe (`src/main.ts` e `src/teste.ts`).
 - Guardar o tempo real do quadro antes da inferência em vez de `performance.now()` depois dela (`src/main.ts`).
-- Pedir resolução ideal de 1280x720 (`VIDEO_IDEAL` em `src/rastreador.ts`) para dar mais nitidez aos dedos em câmeras frontais de ângulo aberto, com queda automática para o que o aparelho suportar.
+- Pedir resolução ideal de 1280x960, em 4:3 para não cortar as laterais com o celular em pé (`VIDEO_IDEAL` em `src/rastreador.ts`), para dar mais nitidez aos dedos em câmeras frontais de ângulo aberto, com queda automática para o que o aparelho suportar.
 - Pedir permissão da câmera antes de carregar o MediaPipe em `src/main.ts`, igual a `src/teste.ts`, para não perder o contexto do toque no celular.
 - Tentar `delegate: 'GPU'` com queda automática para `'CPU'` em `src/teste.ts` e informar qual rodou no texto copiado.
 

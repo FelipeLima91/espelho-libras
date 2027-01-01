@@ -14,11 +14,11 @@ declare global {
 
 /** Arquivos copiados por scripts/copiar-mediapipe.mjs. Nada vem de servidor externo. */
 const BASE = `${import.meta.env.BASE_URL}mediapipe/`;
-/** 720p melhora a nitidez dos dedos em câmeras frontais de ângulo aberto; aparelhos simples caem para o que suportam. */
+/** Mais nitidez nos dedos, no mesmo formato 4:3 de antes: 16:9 pode cortar as laterais com o celular em pé. Aparelhos simples caem para o que suportam. */
 export const VIDEO_IDEAL: MediaTrackConstraints = {
   facingMode: 'user',
   width: { ideal: 1280 },
-  height: { ideal: 720 },
+  height: { ideal: 960 },
   frameRate: { ideal: 30 },
 };
 let pronto: Promise<Holistic> | null = null;
