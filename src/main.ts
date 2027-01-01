@@ -1,6 +1,7 @@
 import './style.css';
+import { achar } from './achar';
 import * as banco from './banco';
-import { adivinhar, avaliar, ehCodigo, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Fonte, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Fonte, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar, VIDEO_IDEAL } from './rastreador';
@@ -21,6 +22,8 @@ const DURACAO_S = 3;
 /** No celular a pessoa toca na tela e precisa de tempo para se afastar. */
 const CONTAGEM = matchMedia('(pointer: coarse)').matches ? [5, 4, 3, 2, 1] : [3, 2, 1];
 const VIDEO_MAX_S = 15;
+/** Vídeo longo, em Achar em vídeo. Com 12 quadros por segundo já dá para comparar, e um celular leva alguns minutos. */
+const LONGO_MAX_S = 120, LONGO_QPS = 12;
 const SEM_MAOS = 'Não vi mãos e ombros por tempo suficiente. Afaste um pouco e melhore a luz.';
 
 const PERDEU = 'O app perdeu as mãos de vista em boa parte do sinal. Tente com mais luz, mais longe ou com a câmera um pouco mais alta.';
@@ -35,6 +38,11 @@ let pedido: 'refazer' | 'pular' | 'parar' | null = null;
 /** De onde vem o palpite em Adivinhar: gravações do aparelho ou modelo treinado. */
 let fonte: 'meus' | 'treinados' = 'meus';
 let vinte: treinado.Treinado | null = null;
+/** A pessoa pediu para parar de ler o vídeo. O que já foi lido é aproveitado. */
+let pararLeitura = false;
+/** Trechos achados no vídeo, esperando confirmação. */
+let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
+let noTrecho = 0, guardadosV = 0, fonteV: Fonte = 'nossa';
 /** Gravação em que as mãos sumiram: só é guardada se a pessoa quiser. */
 let pendente: { sinal: string; quadros: Quadro[]; origem: Amostra['origem'] } | null = null;
 
@@ -59,6 +67,7 @@ function atualizarBotoes() {
   botao('btTent').disabled = !livre || !banco.listar().length;
   botao('btAdiv').disabled = ocupado || (fonte === 'treinados' ? !vinte : new Set(banco.listar().map(a => a.sinal)).size < 2);
   el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
+  botao('btAchar').disabled = ocupado || !banco.listar().length;
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
 }
@@ -253,7 +262,7 @@ botao('btGrav').onclick = async () => { const n = lerNome(); if (n) await salvar
 botao('btArq').onclick = () => campo('arq').click();
 
 /** Lê um vídeo quadro a quadro, para não perder pontos em máquina lenta. O vídeo é descartado no fim. */
-async function lerVideo(arquivo: File): Promise<Quadro[] | null> {
+async function lerVideo(arquivo: File, maximo: number, porSegundo: number, muitoLongo: string, aoAvancar?: (pct: number) => void): Promise<QuadroBruto[]> {
   const url = URL.createObjectURL(arquivo);
   try {
     const h = await preparar();
@@ -265,14 +274,15 @@ async function lerVideo(arquivo: File): Promise<Quadro[] | null> {
       video.onerror = () => falha(new Error('Este navegador não abre esse formato de vídeo.'));
       video.src = url;
     });
-    if (!(video.duration <= VIDEO_MAX_S)) throw new Error(`Use um vídeo curto, com um sinal só e até ${VIDEO_MAX_S} segundos.`);
+    if (!(video.duration <= maximo)) throw new Error(muitoLongo);
     gravacao = [];
-    for (let t = 0; t < video.duration; t += 1 / 25) {
+    for (let t = 0; t < video.duration && !pararLeitura; t += 1 / porSegundo) {
       await new Promise<void>(ok => { video.onseeked = () => ok(); video.currentTime = t || 0.001; });
       await h.send({ image: video });
       progresso(100 * t / video.duration);
+      aoAvancar?.(100 * t / video.duration);
     }
-    return normalizar(gravacao);
+    return gravacao;
   } finally {
     gravacao = null;
     video.onerror = video.onloadeddata = video.onseeked = null;
@@ -305,7 +315,7 @@ campo('arq').onchange = async () => {
   for (const [k, { arquivo, sinal }] of lista.entries()) {
     avisarArq(`Lendo vídeo ${k + 1} de ${lista.length}: ${sinal}`);
     try {
-      const q = await lerVideo(arquivo);
+      const q = normalizar(await lerVideo(arquivo, VIDEO_MAX_S, 25, `use um vídeo com um sinal só e até ${VIDEO_MAX_S} segundos`));
       if (!q || perdeuMaos(q)) throw new Error('não vi bem as mãos');
       await banco.guardar({ ...novaAmostra(sinal, q, 'video'), fonte });
       guardados++;
@@ -346,6 +356,7 @@ function atualizarLista() {
   if (nomes.includes(atual)) alvo.value = atual;
   botao('btExp').disabled = !nomes.length;
   avisar('stEnvio', ''); // mudou o que há para enviar: o aviso do último envio não vale mais
+  el('sabeV').textContent = nomes.length ? `Procuro os ${nomes.length} sinais gravados neste aparelho e pergunto se acertei.` : 'Grave alguns sinais neste aparelho primeiro: é com eles que eu procuro.';
   mostrarFonte();
   mostrarPalavras();
   atualizarBotoes();
@@ -587,23 +598,26 @@ function mostrar({ resultado: r, melhor }: Avaliacao, sinal: string, perdeu: boo
     : melhor.sinal !== sinal && melhor.total >= minimo ? `Ficou mais parecido com "${melhor.sinal}".` : DICAS[pior];
 }
 
-/** Repete a primeira gravação do sinal como esqueleto, espelhada como a câmera. */
-function animarModelo() {
-  cancelAnimationFrame(animacao);
-  const { width: w, height: h } = modelo;
-  ctxModelo.clearRect(0, 0, w, h);
-  const quadros = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
-  if (!quadros || el('pP').hidden) return;
-  const total = quadros[quadros.length - 1].t + 600, t0 = performance.now();
+/** Repete os pontos como esqueleto, espelhados como a câmera. */
+function animar(c: HTMLCanvasElement, quadros: Quadro[]) {
+  const g = c.getContext('2d')!, { width: w, height: h } = c, t0 = performance.now(), total = quadros[quadros.length - 1].t + 600;
   const passo = () => {
     const t = (performance.now() - t0) % total;
     let i = 0;
     while (i < quadros.length - 1 && quadros[i + 1].t <= t) i++;
-    ctxModelo.clearRect(0, 0, w, h);
-    desenhar(ctxModelo, quadros[i], p => [w / 2 - p[0] * 0.115, 165 + p[1] * 0.115]);
+    g.clearRect(0, 0, w, h);
+    desenhar(g, quadros[i], p => [w / 2 - p[0] * 0.115, 165 + p[1] * 0.115]);
     animacao = requestAnimationFrame(passo);
   };
   passo();
+}
+/** Anima o que a aba aberta mostra: o sinal para praticar ou o trecho achado no vídeo. */
+function animarModelo() {
+  cancelAnimationFrame(animacao);
+  ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
+  const praticar = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
+  if (!el('pP').hidden && praticar) animar(modelo, praticar);
+  else if (!el('pV').hidden && trechos[noTrecho]) animar(el<HTMLCanvasElement>('trecho'), trechos[noTrecho].quadros);
 }
 
 alvo.onchange = () => { el('res').hidden = true; animarModelo(); };
@@ -708,9 +722,93 @@ el<HTMLSelectElement>('qual').onchange = () => { botao('btQual').disabled = !el<
 botao('btQual').onclick = () => responder(el<HTMLSelectElement>('qual').value);
 botao('btNada').onclick = () => voltarAoComeco('Não guardei essa, e ela não contou.');
 
+// Achar em vídeo ------------------------------------------------------------
+
+const avisarV = (t: string, erro = false) => { el('stAchar').textContent = t; el('stAchar').classList.toggle('erro', erro); };
+/** Folga antes e depois do trecho, para não cortar o sinal. */
+const FOLGA_MS = 250;
+
+botao('btAchar').onclick = () => campo('arqV').click();
+botao('btPararV').onclick = () => { pararLeitura = true; };
+campo('arqV').onchange = async () => {
+  const arquivo = campo('arqV').files?.[0];
+  campo('arqV').value = '';
+  if (!arquivo) return;
+  fonteV = document.querySelector<HTMLInputElement>('input[name=donoV]:checked')!.value as Fonte;
+  esperarEscolha(null);
+  if (fluxo) desligar();
+  ocupar(true);
+  pararLeitura = false;
+  trechos = [];
+  guardadosV = 0;
+  botao('btPararV').hidden = false;
+  avisarV('Lendo o vídeo. Deixe esta tela aberta.');
+  const tela = await navigator.wakeLock?.request('screen').catch(() => null);
+  let dezena = 0;
+  try {
+    const brutos = await lerVideo(arquivo, LONGO_MAX_S, LONGO_QPS, `Use um vídeo de até ${LONGO_MAX_S / 60} minutos.`, pct => {
+      if (pct >= dezena + 10) { dezena = Math.floor(pct / 10) * 10; avisarV(`Lendo o vídeo: ${dezena}%. Deixe esta tela aberta.`); }
+    });
+    const comCorpo = brutos.filter((q): q is Quadro => q.p !== null), video = escalar(comCorpo);
+    if (!video) throw new Error('Não vi uma pessoa no vídeo.');
+    trechos = achar(banco.listar(), video).flatMap(a => {
+      const t0 = comCorpo[0].t, quadros = normalizar(comCorpo.filter(q => q.t - t0 >= a.ini - FOLGA_MS && q.t - t0 <= a.fim + FOLGA_MS));
+      return quadros && !perdeuMaos(quadros) ? [{ sinal: a.sinal, quadros, segundo: Math.round((t0 + a.ini) / 1000) }] : [];
+    });
+    avisarV(trechos.length ? '' : 'Não achei nenhum sinal que eu conheça nesse vídeo.');
+  } catch (e) { avisarV(msgErro(e), true); }
+  void tela?.release();
+  pararLeitura = false;
+  botao('btPararV').hidden = true;
+  sobrepor('Vídeo descartado');
+  ocupar(false);
+  if (trechos.length) mostrarTrecho(0); else botao('btAchar').focus();
+};
+
+function mostrarTrecho(k: number) {
+  noTrecho = k;
+  const a = trechos[k];
+  el('comecoV').hidden = !!a;
+  el('achado').hidden = !a;
+  abrirOutroV(false);
+  if (a) {
+    el('passoV').textContent = `Achado ${k + 1} de ${trechos.length}, no segundo ${a.segundo}`;
+    el('nomeV').textContent = `É "${a.sinal}"?`;
+    el('achado').scrollIntoView({ block: 'nearest' });
+    el('nomeV').focus({ preventScroll: true });
+  } else {
+    avisarV(`Gravações guardadas: ${guardadosV}. ${guardadosV ? 'Toque em Enviar gravações para mandar ao banco.' : ''}`);
+    trechos = [];
+    botao('btAchar').focus();
+  }
+  animarModelo();
+}
+function abrirOutroV(sim: boolean) {
+  el('outroV').hidden = !sim;
+  campo('qualV').value = '';
+  botao('btOutroV').setAttribute('aria-expanded', String(sim));
+}
+async function guardarTrecho(sinal: string) {
+  const a = trechos[noTrecho];
+  if (!a) return;
+  botao('btSimV').disabled = botao('btQualV').disabled = true;
+  try {
+    await banco.guardar({ ...novaAmostra(sinal, a.quadros, 'video'), fonte: fonteV });
+    guardadosV++;
+    atualizarLista();
+    mostrarTrecho(noTrecho + 1);
+  } catch { el('passoV').textContent = 'Não consegui guardar. O espaço do navegador pode estar cheio.'; }
+  botao('btSimV').disabled = botao('btQualV').disabled = false;
+}
+botao('btSimV').onclick = () => guardarTrecho(trechos[noTrecho].sinal);
+botao('btNaoV').onclick = () => mostrarTrecho(noTrecho + 1);
+botao('btFimV').onclick = () => mostrarTrecho(trechos.length);
+botao('btOutroV').onclick = () => { const abrir = el('outroV').hidden === true; abrirOutroV(abrir); if (abrir) campo('qualV').focus(); };
+botao('btQualV').onclick = () => { const s = campo('qualV').value.trim().toLowerCase(); if (s) void guardarTrecho(s); else campo('qualV').focus(); };
+
 // Abas -----------------------------------------------------------------------
 
-const ABAS = ['S', 'G', 'P', 'A'] as const;
+const ABAS = ['S', 'G', 'P', 'A', 'V'] as const;
 function trocarAba(k: typeof ABAS[number]) {
   for (const i of ABAS) {
     const ativa = i === k;

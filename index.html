@@ -52,6 +52,7 @@
     <button role="tab" id="tG" aria-controls="pG" aria-selected="false" tabindex="-1">Gravar</button>
     <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1">Praticar</button>
     <button role="tab" id="tA" aria-controls="pA" aria-selected="false" tabindex="-1">Adivinhar</button>
+    <button role="tab" id="tV" aria-controls="pV" aria-selected="false" tabindex="-1">Achar em vídeo</button>
   </div>
   <div id="pS" role="tabpanel" aria-labelledby="tS">
     <div class="card" id="fimSessao" tabindex="-1" hidden>
@@ -132,6 +133,37 @@
       <p class="mut">Sua resposta guarda a gravação com o nome certo neste aparelho, e isso me ajuda a acertar mais. Só vai para o banco quando você enviar.</p>
     </div>
     <p id="placar"></p>
+  </div>
+  <div id="pV" role="tabpanel" aria-labelledby="tV" hidden>
+    <div class="card" id="comecoV">
+      <h2>Achar sinais em um vídeo longo</h2>
+      <p id="sabeV"></p>
+      <fieldset class="opcoes"><legend>De quem é o vídeo?</legend>
+        <label><input type="radio" name="donoV" value="nossa" checked> Nosso, com autorização de quem aparece</label>
+        <label><input type="radio" name="donoV" value="livre"> De outros, com licença que permite vender</label>
+        <label><input type="radio" name="donoV" value="pesquisa"> De outros, só para estudo</label>
+      </fieldset>
+      <button class="p largo" id="btAchar">Escolher vídeo</button>
+      <input type="file" id="arqV" accept="video/*" hidden>
+      <button class="largo" id="btPararV" hidden>Parar de ler</button>
+      <p id="stAchar" role="status"></p>
+      <p class="mut">Até 2 minutos, com uma pessoa só. Guardo os pontos dos trechos que você confirmar e descarto o vídeo.</p>
+    </div>
+    <div class="card" id="achado" hidden>
+      <p class="mut" id="passoV"></p>
+      <h2 id="nomeV" tabindex="-1"></h2>
+      <canvas id="trecho" width="480" height="360" role="img" aria-label="Animação dos pontos do trecho encontrado"></canvas>
+      <div class="respostas">
+        <button class="p" id="btSimV">Sim, guardar</button>
+        <button id="btNaoV">Não</button>
+        <button id="btOutroV" aria-expanded="false" aria-controls="outroV">É outro sinal</button>
+        <button id="btFimV">Parar aqui</button>
+      </div>
+      <div id="outroV" hidden>
+        <label for="qualV">Qual é o sinal?</label>
+        <div class="lin"><input type="text" id="qualV" autocomplete="off"><button class="p" id="btQualV">Guardar</button></div>
+      </div>
+    </div>
   </div>
   <div class="card">
     <h2>Guardar no banco</h2>

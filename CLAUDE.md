@@ -11,6 +11,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 ## Arquitetura
 
 - `src/core.ts`: normalização, medidas e comparação. Puro: sem DOM e sem MediaPipe.
+- `src/achar.ts`: acha sinais do aparelho dentro de um vídeo longo (aba Achar em vídeo). Cada gravação desliza pelo vídeo; a pessoa confirma cada trecho, que vira uma gravação. Puro. `LIMITE` é folgado de propósito.
 - `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
 - `src/banco.ts`: IndexedDB, exportação e importação.
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
@@ -55,6 +56,6 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 
 ## Limites conhecidos
 
-- Reconhece sinais isolados, não frases.
+- Reconhece sinais isolados. Em vídeo longo, só procura sinais que já conhece: não lê a frase. Em frases de uma base de estudo, com 5 pessoas e 14 palavras, separou a frase que tem a palavra da que não tem em 85% dos pares.
 - O rastreio falha com pouca luz, mãos cruzadas ou mão na frente do rosto.
 - `@mediapipe/holistic` é o pacote antigo do Google, usado porque já traz os modelos. O atual é `@mediapipe/tasks-vision`; trocar exige conferir os índices dos pontos.

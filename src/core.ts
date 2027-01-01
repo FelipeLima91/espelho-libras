@@ -41,7 +41,7 @@ export interface Resultado { maos: boolean; cfg: number; ori: number; loc: numbe
 
 type Lado = 'd' | 'e';
 type Notas = Record<'cfg' | 'ori' | 'loc' | 'mov', number>;
-interface MedidaMao { cfg: number[]; ap: Ponto; no: Ponto; loc: [number, number] }
+export interface MedidaMao { cfg: number[]; ap: Ponto; no: Ponto; loc: [number, number] }
 interface Medidas {
   mao: Record<Lado, (MedidaMao | null)[]>;
   ativa: Record<Lado, boolean>;
@@ -111,7 +111,7 @@ export function lerQuadro(r: ResultadoHolistic, t: number, proporcao: number): Q
  * Devolve null quando o rastreio não serve para comparar.
  */
 export function normalizar(brutos: QuadroBruto[]): Quadro[] | null {
-  let qs = brutos.filter((q): q is Quadro => q.p !== null);
+  const qs = brutos.filter((q): q is Quadro => q.p !== null);
 
   // Maior trecho com mão visível, aceitando falhas curtas.
   type Trecho = { ini: number; fim: number; n: number };
@@ -123,8 +123,15 @@ export function normalizar(brutos: QuadroBruto[]): Quadro[] | null {
     if (!maior || atual.n > maior.n) maior = atual;
   }
   if (!maior || maior.n < 6) return null;
-  qs = qs.slice(maior.ini, maior.fim + 1);
+  const r = escalar(qs.slice(maior.ini, maior.fim + 1));
+  if (!r) return null;
+  const m = medir(r);
+  return m.ativa.d || m.ativa.e ? r : null;
+}
 
+/** Só muda a unidade, sem recortar: origem no meio dos ombros, 1000 = largura dos ombros, tempo a partir de zero. */
+export function escalar(qs: Quadro[]): Quadro[] | null {
+  if (!qs.length) return null;
   const cx = mediana(qs.map(q => (q.p[1][0] + q.p[2][0]) / 2));
   const cy = mediana(qs.map(q => (q.p[1][1] + q.p[2][1]) / 2));
   const s = mediana(qs.map(q => Math.hypot(q.p[1][0] - q.p[2][0], q.p[1][1] - q.p[2][1])));
@@ -133,9 +140,7 @@ export function normalizar(brutos: QuadroBruto[]): Quadro[] | null {
   const pt = (q: Ponto): Ponto => [Math.round((q[0] - cx) / s * 1000), Math.round((q[1] - cy) / s * 1000), Math.round(q[2] / s * 1000)];
   const l = (x: Pontos) => x && x.map(pt);
   const t0 = qs[0].t;
-  const r = qs.map((q): Quadro => ({ t: Math.round(q.t - t0), p: q.p.map(pt), d: l(q.d), e: l(q.e), f: l(q.f) }));
-  const m = medir(r);
-  return m.ativa.d || m.ativa.e ? r : null;
+  return qs.map((q): Quadro => ({ t: Math.round(q.t - t0), p: q.p.map(pt), d: l(q.d), e: l(q.e), f: l(q.f) }));
 }
 
 /** Troca esquerda e direita, para comparar destros com canhotos. */
@@ -145,7 +150,7 @@ export function espelhar(qs: Quadro[]): Quadro[] {
   return qs.map(q => { const p = m(q.p); return { t: q.t, p: [0, 2, 1, 4, 3, 6, 5].map(i => p[i]), d: o(q.e), e: o(q.d), f: o(q.f) }; });
 }
 
-function medirMao(h: Pontos): MedidaMao | null {
+export function medirMao(h: Pontos): MedidaMao | null {
   if (!h) return null;
   const palma = dist(h[0], h[9]) || 1, pontas = [4, 8, 12, 16, 20];
   return {
