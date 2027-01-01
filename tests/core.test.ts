@@ -18,10 +18,15 @@ function mao(cx: number, cy: number, dedos: number[], giro: number, lado: number
   return pts.map(([px, y, z]) => { const x = px * lado; return { x: (cx + (x * C - y * S) * tam + r()) / PROP, y: cy + (x * S + y * C) * tam + r(), z: (z * tam + r()) / PROP }; });
 }
 
-interface Opcoes { dedos?: number[]; giro?: number; dy?: number; caminho?: 'h' | 'v'; duas?: boolean; n?: number; escala?: number; desloca?: number; some?: [number, number] }
-function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas = false, n = 60, escala = 1, desloca = 0, some }: Opcoes = {}): Quadro[] | null {
+interface Opcoes { dedos?: number[]; giro?: number; dy?: number; caminho?: 'h' | 'v'; duas?: boolean; n?: number; escala?: number; desloca?: number; some?: [number, number]; boca?: [largura: number, cantos: number] }
+function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas = false, n = 60, escala = 1, desloca = 0, some, boca }: Opcoes = {}): Quadro[] | null {
   const pt = (x: number, y: number): [number, number] => [0.667 + (x - 0.667) * escala + desloca, 0.5 + (y - 0.5) * escala];
   const corpo: Record<number, [number, number]> = { 11: [0.8, 0.55], 12: [0.53, 0.55], 13: [0.85, 0.75], 14: [0.48, 0.75], 15: [0.8, 0.8], 16: [0.5, 0.6] };
+  // Olhos a 0,08 um do outro; a boca é dada em relação a essa distância.
+  const rosto: Record<number, [number, number]> = boca ? {
+    33: [0.627, 0.28], 263: [0.707, 0.28], 13: [0.667, 0.34], 14: [0.667, 0.34],
+    61: [0.667 - 0.04 * boca[0], 0.34 - 0.08 * boca[1]], 291: [0.667 + 0.04 * boca[0], 0.34 - 0.08 * boca[1]],
+  } : {};
   return normalizar(Array.from({ length: n }, (_, i) => {
     const a = i / (n - 1) * 2 * Math.PI, mx = caminho === 'h' ? 0.1 * Math.sin(a) : 0, my = caminho === 'v' ? 0.12 * Math.sin(a) : 0;
     const visivel = !some || i < some[0] || i >= some[1];
@@ -29,7 +34,7 @@ function sinal({ dedos = [0, 0, 0, 0, 0], giro = 0, dy = 0, caminho = 'h', duas 
       poseLandmarks: Array.from({ length: 33 }, (_, k) => { const [x, y] = pt(...(corpo[k] ?? [0.667, 0.3])); return { x: x / PROP, y, z: 0 }; }),
       rightHandLandmarks: visivel ? mao(...pt(0.5 + mx, 0.6 + dy + my), dedos, giro, 1, 0.09 * escala) : undefined,
       leftHandLandmarks: duas ? mao(...pt(0.84 - mx, 0.6 + dy + my), dedos, -giro, -1, 0.09 * escala) : undefined,
-      faceLandmarks: Array.from({ length: 468 }, (_, k) => ({ x: (0.667 + Math.sin(k * 7) * 0.06) / PROP, y: 0.3 + Math.cos(k * 3) * 0.08, z: 0 })),
+      faceLandmarks: Array.from({ length: 468 }, (_, k) => { const [x, y] = rosto[k] ?? [0.667 + Math.sin(k * 7) * 0.06, 0.3 + Math.cos(k * 3) * 0.08]; return { x: x / PROP, y, z: 0 }; }),
     }, i * 33, PROP);
   }));
 }
@@ -59,6 +64,18 @@ describe('comparar', () => {
     expect(r.total).toBeLessThanOrEqual(40);
   });
   it('aceita canhoto', () => expect(comparar(modelo, espelhar(sinal()!))!.total).toBeGreaterThan(85));
+});
+
+describe('expressão', () => {
+  const neutro = sinal({ boca: [0.56, 0] })!, sorriso = sinal({ boca: [0.67, 0.02] })!, sorrisoLargo = sinal({ boca: [0.75, 0.07] })!;
+  it('separa rosto neutro de sorriso, sem mexer no total', () => {
+    const igual = comparar(sorriso, sorriso)!, r = comparar(sorriso, neutro)!;
+    expect(igual.exp).toBeGreaterThan(85);
+    expect(r.exp).toBeLessThan(50);
+    expect(comparar(neutro, sorriso)!.exp).toBeLessThan(50);
+    expect(Math.abs(r.total - igual.total)).toBeLessThan(5);
+  });
+  it('não tira nota de quem sorri mais que o modelo', () => expect(comparar(sorriso, sorrisoLargo)!.exp).toBeGreaterThan(85));
 });
 
 describe('normalizar', () => {

@@ -25,8 +25,8 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 - `d` e `e` são a mão direita e a esquerda da pessoa, não da tela.
 - DTW alinha ritmos diferentes. Depois sai uma nota para cada parâmetro da Libras: configuração (`cfg`), orientação (`ori`), local (`loc`), movimento (`mov`) e expressão (`exp`).
 - `total` mistura a média e o pior parâmetro, porque um parâmetro errado já muda o sinal.
-- `exp` é experimental e não entra em `total`.
-- `TOLERANCIA` foi ajustada com dados sintéticos. Só mude com base em gravações reais e registre o motivo no commit.
+- `exp` é experimental e não entra em `total`. É a pior entre a média do rosto e o sorriso (largura e cantos da boca). `TOLERANCIA.boca` e `SORRISO_CLARO` vêm de 18 gravações reais de uma pessoa; só o sorriso foi testado, sobrancelhas ainda não.
+- `TOLERANCIA` foi ajustada com dados sintéticos, menos `boca`. Só mude com base em gravações reais e registre o motivo no commit.
 
 ## Regras
 

@@ -30,6 +30,7 @@ interface Medidas {
   ativa: Record<Lado, boolean>;
   centro: Record<Lado, [number, number]>;
   rosto: (number[] | null)[];
+  sorriso: number | null;
 }
 
 /** Nariz, ombros, cotovelos e punhos (índices do Pose). */
@@ -49,8 +50,13 @@ export const INDICE_ROSTO: Record<number, number> = Object.fromEntries(ROSTO.map
 /**
  * Distância em que a nota de cada parâmetro cai para cerca de 50.
  * Valores iniciais, ajustados com dados sintéticos. PRECISAM de calibração com Libras real.
+ * Só `boca` veio de gravações reais: 18, de uma pessoa. Repetições do mesmo sinal diferem
+ * até 0,03 em `sorriso`; rosto neutro contra sorriso forte, 0,11 ou mais.
  */
-export const TOLERANCIA = { cfg: 0.34, ori: 0.42, loc: 0.55, mov: 0.27, exp: 0.2 };
+export const TOLERANCIA = { cfg: 0.34, ori: 0.42, loc: 0.55, mov: 0.27, exp: 0.2, boca: 0.08 };
+
+/** Daqui para cima é sorriso claro: sorrir mais que o modelo não tira nota. */
+const SORRISO_CLARO = 0.68;
 
 const N = 32; // quadros após reamostragem
 const PRESENCA_MINIMA = 0.4; // fração de quadros para a mão contar como usada
@@ -137,6 +143,17 @@ function medirRosto(f: Pontos): number[] | null {
   ].map(v => v / olhos);
 }
 
+/** Largura da boca mais o quanto os cantos sobem. Mediana da gravação, para ignorar piscadas do rastreio. */
+function medirSorriso(qs: Quadro[]): number | null {
+  const v = qs.flatMap(({ f }) => {
+    if (!f) return [];
+    const g = (i: number) => f[INDICE_ROSTO[i]], plano = (a: Ponto, b: Ponto) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const cantos = (g(13)[1] + g(14)[1] - g(61)[1] - g(291)[1]) / 2;
+    return [(plano(g(61), g(291)) + cantos) / (plano(g(33), g(263)) || 1)];
+  });
+  return v.length > qs.length / 2 ? Math.min(mediana(v), SORRISO_CLARO) : null;
+}
+
 /** Completa falhas de até 4 quadros com o vizinho mais próximo. */
 function preencher<T>(l: (T | null)[]): (T | null)[] {
   const r = [...l];
@@ -170,6 +187,7 @@ function medir(qs: Quadro[]): Medidas {
     ativa: { d: vistas('d').length / N >= PRESENCA_MINIMA, e: vistas('e').length / N >= PRESENCA_MINIMA },
     centro: { d: centro('d'), e: centro('e') },
     rosto: idx.map(i => medirRosto(qs[i].f)),
+    sorriso: medirSorriso(qs),
   };
 }
 
@@ -227,7 +245,9 @@ function compararMedidas(M: Medidas, T: Medidas): Resultado | null {
   const loc = nota(soma.loc, TOLERANCIA.loc), mov = nota(soma.mov / n, TOLERANCIA.mov);
 
   const difRosto = par.flatMap(([i, j]) => { const a = M.rosto[i], b = T.rosto[j]; return a && b ? [media(a.map((v, q) => Math.abs(v - b[q])))] : []; });
-  const exp = difRosto.length > par.length / 2 ? nota(media(difRosto), TOLERANCIA.exp) : null;
+  // Fica a pior das duas: na média do rosto inteiro, a mudança da boca some.
+  const exp = difRosto.length > par.length / 2 && M.sorriso !== null && T.sorriso !== null
+    ? Math.min(nota(media(difRosto), TOLERANCIA.exp), nota(Math.abs(M.sorriso - T.sorriso), TOLERANCIA.boca)) : null;
 
   // Metade média, metade pior parâmetro: um parâmetro errado já muda o sinal.
   const v = [cfg, ori, loc, mov];
