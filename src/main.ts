@@ -269,6 +269,7 @@ async function lerVideo(arquivo: File, maximo: number, porSegundo: number, muito
     h.reset();
     espelharVideo(false);
     sobrepor('');
+    dizer('');
     await new Promise<void>((ok, falha) => {
       video.onloadeddata = () => ok();
       video.onerror = () => falha(new Error('Este navegador não abre esse formato de vídeo.'));
