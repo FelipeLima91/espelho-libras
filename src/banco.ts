@@ -77,7 +77,7 @@ function mesmosPontos(a: Quadro[], b: Quadro[]): boolean {
 /** Gravação daqui que é a mesma, tirando o arredondamento e o rosto. */
 export const igualA = (quadros: Quadro[]): Amostra | undefined => itens.find(a => mesmosPontos(a.quadros, quadros));
 
-const temRosto = (quadros: Quadro[]) => quadros.some(q => q.f);
+export const temRosto = (quadros: Quadro[]) => quadros.some(q => q.f);
 /** Troca os pontos de uma gravação pelos mesmos pontos com o rosto. Devolve false se não havia o que completar. */
 export async function completarRosto(id: string, quadros: Quadro[]): Promise<boolean> {
   const a = itens.find(x => x.id === id);

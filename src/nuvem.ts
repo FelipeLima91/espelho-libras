@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Amostra } from './core';
+import { amostraValida, type Amostra } from './core';
 
 /**
  * Cópia das gravações no Supabase. Só pontos, e só quando a pessoa toca em Enviar.
@@ -11,6 +11,7 @@ const CHAVE_PUBLICA = 'sb_publishable_BV01vqvL1V9OeODF6DikXQ_DDucoznX';
 const SESSAO = 'espelho-sinais-conta';
 const VERSAO = 1;
 const PAGINA = 1000;
+const LOTE = 10;
 /** O que pode estar também no aparelho. O Signbank foi anexado pelo app e depois virou base: não precisa ir de novo. */
 const ENVIADAS = 'base.is.null,base.eq.signbank';
 
@@ -43,16 +44,35 @@ export async function sair(): Promise<void> {
   await (await conectar()).auth.signOut({ scope: 'local' });
 }
 
-/** Envia o que ainda não está no banco e devolve quantas gravações foram. Repetir não duplica. */
-export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: number) => void): Promise<number> {
-  const tabela = (await conectar()).from('gravacoes');
-  const ja = new Set<string>();
+/** Ids do que é do app ou foi anexado por ele. */
+async function idsNoBanco(): Promise<string[]> {
+  const ids: string[] = [], tabela = (await conectar()).from('gravacoes');
   for (let n = 0; ; n += PAGINA) { // o banco devolve no máximo 1000 linhas por vez
     const { data, error } = await tabela.select('id').or(ENVIADAS).order('id').range(n, n + PAGINA - 1);
     if (error) throw traduzir(error);
-    for (const l of data) ja.add(l.id as string);
-    if (data.length < PAGINA) break;
+    for (const l of data) ids.push(l.id as string);
+    if (data.length < PAGINA) return ids;
   }
+}
+
+/** Baixa do banco as gravações pedidas, aos poucos, e entrega cada uma. `todas` traz também as que o aparelho não tem. */
+export async function baixar(tem: ReadonlySet<string>, semRosto: readonly string[], todas: boolean, receber: (a: Amostra) => Promise<void>, aoAvancar?: (pct: number) => void): Promise<void> {
+  const faltam = todas ? (await idsNoBanco()).filter(id => !tem.has(id)) : [], ids = [...semRosto, ...faltam];
+  for (let n = 0; n < ids.length; n += LOTE) {
+    const { data, error } = await (await conectar()).from('gravacoes').select('id,sinal,origem,data,quadros,pessoa,fonte').or(ENVIADAS).in('id', ids.slice(n, n + LOTE));
+    if (error) throw traduzir(error);
+    for (const { pessoa, ...a } of data) {
+      const amostra = pessoa ? { ...a, pessoa } : a;
+      if (amostraValida(amostra)) await receber(amostra);
+    }
+    aoAvancar?.(100 * Math.min(1, (n + LOTE) / ids.length));
+  }
+}
+
+/** Envia o que ainda não está no banco e devolve quantas gravações foram. Repetir não duplica. */
+export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: number) => void): Promise<number> {
+  const tabela = (await conectar()).from('gravacoes');
+  const ja = new Set(await idsNoBanco());
   const novas = amostras.filter(a => !ja.has(a.id));
   for (const [i, a] of novas.entries()) {
     const { error: falha } = await tabela.upsert(

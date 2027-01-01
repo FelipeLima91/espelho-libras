@@ -461,6 +461,7 @@ async function escolherTela() {
   el('quem').textContent = email ?? '';
   avisar('stConta', '');
   avisar('stEnvio', '');
+  if (email) void buscarRostos();
 }
 
 /** Trava o botão durante a ação e mostra o erro, se houver. */
@@ -491,6 +492,32 @@ const enviarTudo = (id: string, st: 'stEnvio' | 'stSessao') => comBotao(id, st, 
   avisar(st, 'Enviando.');
   const n = await nuvem.enviar(banco.listar(), pct => avisar(st, `Enviando: ${Math.round(pct)}%`));
   avisar(st, n ? `Pronto. Gravações enviadas: ${n}.` : 'Tudo já estava no banco.');
+});
+
+/** Traz do banco e guarda: completa o rosto das que estão sem ele e, com `todas`, baixa as que faltam. */
+async function trazer(todas: boolean): Promise<{ novas: number; rostos: number }> {
+  const r = { novas: 0, rostos: 0 }, semRosto = banco.listar().filter(a => !banco.temRosto(a.quadros)).map(a => a.id);
+  if (!todas && !semRosto.length) return r;
+  await nuvem.baixar(new Set(banco.listar().map(a => a.id)), semRosto, todas, async a => {
+    const ja = banco.listar().find(x => x.id === a.id) ?? banco.igualA(a.quadros);
+    if (ja) { if (await banco.completarRosto(ja.id, a.quadros)) r.rostos++; }
+    else { await banco.guardar(a); r.novas++; }
+  }, pct => avisar('stEnvio', `Baixando: ${Math.round(pct)}%`));
+  if (r.rostos && !r.novas) animarModelo(); // o sinal aberto na tela já ganha o rosto
+  return r;
+}
+/** Ao abrir o app, conserta sozinho os sinais que foram anexados sem o rosto. Sem internet, tenta na próxima vez. */
+async function buscarRostos() {
+  try {
+    const { rostos } = await trazer(false);
+    avisar('stEnvio', rostos ? `Completei o rosto de ${rostos} ${rostos > 1 ? 'sinais' : 'sinal'}.` : '');
+  } catch { avisar('stEnvio', ''); }
+}
+botao('btBaixar').onclick = () => comBotao('btBaixar', 'stEnvio', async () => {
+  avisar('stEnvio', 'Procurando no banco.');
+  const { novas, rostos } = await trazer(true);
+  if (novas) { atualizarLista(); abrirPessoas(); }
+  avisar('stEnvio', [novas ? `Baixei ${novas} ${novas > 1 ? 'gravações' : 'gravação'}.` : '', rostos ? `Completei o rosto de ${rostos}.` : ''].filter(Boolean).join(' ') || 'Este aparelho já tem tudo.');
 });
 botao('btEnviar').onclick = () => enviarTudo('btEnviar', 'stEnvio');
 botao('btEnviarSessao').onclick = () => enviarTudo('btEnviarSessao', 'stSessao');
