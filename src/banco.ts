@@ -1,4 +1,4 @@
-import { amostraValida, type Amostra } from './core';
+import { amostraValida, semNome, type Amostra } from './core';
 
 /** Guarda as amostras no IndexedDB. Se o navegador bloquear, fica só na memória. */
 const LOJA = 'a';
@@ -22,7 +22,13 @@ export async function abrir(): Promise<void> {
       r.onerror = () => ok(null);
     } catch { ok(null); }
   });
-  itens = (await executar<Amostra[]>('readonly', s => s.getAll())) ?? [];
+  // Uma versão anterior aceitava apelido: troca por código também no que já estava guardado.
+  const trocas = new Map<string, string>();
+  for (const a of (await executar<Amostra[]>('readonly', s => s.getAll())) ?? []) {
+    const limpa = semNome(a, trocas);
+    if (limpa !== a) await executar('readwrite', s => s.put(limpa));
+    itens.push(limpa);
+  }
 }
 
 export const listar = (): readonly Amostra[] => itens;
@@ -53,11 +59,11 @@ export const exportar = (): string => JSON.stringify({
 export async function importar(texto: string): Promise<number> {
   const j = JSON.parse(texto) as { formato?: unknown; amostras?: unknown };
   if (j?.formato !== 'espelho-sinais' || !Array.isArray(j.amostras)) throw new Error('formato');
-  const ids = new Set(itens.map(a => a.id));
+  const ids = new Set(itens.map(a => a.id)), trocas = new Map<string, string>();
   let n = 0;
   for (const a of j.amostras) {
     if (!amostraValida(a) || ids.has(a.id)) continue;
-    await guardar(a);
+    await guardar(semNome(a, trocas));
     ids.add(a.id);
     n++;
   }

@@ -14,7 +14,18 @@ export interface Quadro extends QuadroBruto { p: Ponto[] }
 export const FONTES = ['nossa', 'livre', 'pesquisa'] as const;
 export type Fonte = typeof FONTES[number];
 
-/** `pessoa` é apelido ou código de quem fez o sinal. Gravações antigas não têm `pessoa` nem `fonte`. */
+/** Código sorteado para quem faz os sinais. Nunca um nome: só serve para saber que duas gravações são de pessoas diferentes. */
+export const novoCodigo = (): string => `p${crypto.randomUUID().slice(0, 8)}`;
+export const ehCodigo = (p: unknown): p is string => typeof p === 'string' && /^p[0-9a-f]{8}$/.test(p);
+
+/** Troca nomes por códigos. A mesma pessoa recebe sempre o mesmo código em `trocas`. */
+export function semNome(a: Amostra, trocas: Map<string, string>): Amostra {
+  if (a.pessoa === undefined || ehCodigo(a.pessoa)) return a;
+  if (!trocas.has(a.pessoa)) trocas.set(a.pessoa, novoCodigo());
+  return { ...a, pessoa: trocas.get(a.pessoa) };
+}
+
+/** `pessoa` é o código de quem fez o sinal. Gravações antigas não têm `pessoa` nem `fonte`. */
 export interface Amostra { id: string; sinal: string; origem: 'camera' | 'video'; data: string; quadros: Quadro[]; pessoa?: string; fonte?: Fonte }
 
 interface Marco { x: number; y: number; z?: number }
@@ -350,6 +361,6 @@ export function amostraValida(a: unknown): a is Amostra {
     (Array.isArray(l) && l.length === n && l.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)));
   const o = a as Partial<Amostra> | null;
   return !!o && typeof o.id === 'string' && typeof o.sinal === 'string' &&
-    (o.pessoa === undefined || (typeof o.pessoa === 'string' && o.pessoa.length > 0 && o.pessoa.length <= 40)) && (o.fonte === undefined || FONTES.includes(o.fonte)) && Array.isArray(o.quadros) && o.quadros.length >= 6 &&
+    (o.pessoa === undefined || typeof o.pessoa === 'string') && (o.fonte === undefined || FONTES.includes(o.fonte)) && Array.isArray(o.quadros) && o.quadros.length >= 6 &&
     o.quadros.every(q => !!q && Number.isFinite(q.t) && pts(q.p, POSE.length, false) && pts(q.d, 21) && pts(q.e, 21) && pts(q.f, ROSTO.length));
 }

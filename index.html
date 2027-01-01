@@ -44,10 +44,8 @@
 <section aria-label="Atividade">
   <div class="card quem">
     <label for="pessoa">Quem faz os sinais?</label>
-    <input type="text" id="pessoa" list="pessoas" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Ex.: ana" aria-describedby="dicaPessoa">
-    <datalist id="pessoas"></datalist>
-    <p class="mut" id="dicaPessoa">Use um apelido, não o nome completo. Troque quando outra pessoa for gravar. Criança só com autorização do responsável.</p>
-    <p class="erro" id="erroPessoa" role="alert"></p>
+    <div class="lin"><select id="pessoa" aria-describedby="dicaPessoa"></select><button id="btPessoa">Nova pessoa</button></div>
+    <p class="mut" id="dicaPessoa">Troque quando outra pessoa for gravar. Nenhum nome é guardado, só um código sorteado. Criança só com autorização do responsável.</p>
   </div>
   <div role="tablist" aria-label="Modo">
     <button role="tab" id="tS" aria-controls="pS" aria-selected="true">Sessão</button>

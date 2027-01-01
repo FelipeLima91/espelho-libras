@@ -1,6 +1,6 @@
 import './style.css';
 import * as banco from './banco';
-import { adivinhar, avaliar, lerQuadro, normalizar, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Fonte, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { adivinhar, avaliar, ehCodigo, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Fonte, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar, VIDEO_IDEAL } from './rastreador';
@@ -58,7 +58,7 @@ function atualizarBotoes() {
   botao('btSessao').disabled = ocupado || !palavrasMarcadas().length;
   botao('btTent').disabled = !livre || !banco.listar().length;
   botao('btAdiv').disabled = ocupado || (fonte === 'treinados' ? !vinte : new Set(banco.listar().map(a => a.sinal)).size < 2);
-  campo('pessoa').disabled = ocupado;
+  el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
 }
@@ -166,23 +166,35 @@ async function gravar(): Promise<QuadroBruto[]> {
 
 // Quem faz os sinais ---------------------------------------------------------
 
-const GUARDA_PESSOA = 'espelho-sinais-pessoa';
-/** Apelido de quem está fazendo os sinais. Vai em cada gravação, para medir o modelo com pessoas que ele nunca viu. */
-const pessoa = () => campo('pessoa').value.trim().toLowerCase();
-function lerPessoa(): string {
-  const p = pessoa();
-  el('erroPessoa').textContent = p ? '' : 'Escreva quem faz os sinais antes de gravar.';
-  if (!p) { campo('pessoa').focus(); campo('pessoa').scrollIntoView({ block: 'center' }); }
-  return p;
+const GUARDA_PESSOAS = 'espelho-sinais-pessoas';
+/** Códigos de quem já gravou neste aparelho, na ordem de chegada. A tela mostra "Pessoa 1", "Pessoa 2". */
+let pessoas: string[] = [];
+const pessoa = () => el<HTMLSelectElement>('pessoa').value;
+const rotulo = () => `Pessoa ${pessoas.indexOf(pessoa()) + 1}`;
+
+function mostrarPessoas(atual: string) {
+  el<HTMLSelectElement>('pessoa').replaceChildren(...pessoas.map((p, k) => new Option(`Pessoa ${k + 1}`, p, false, p === atual)));
+  trocarPessoa();
 }
 function trocarPessoa() {
-  try { localStorage.setItem(GUARDA_PESSOA, pessoa()); } catch { /* sem memória no navegador: vale só até fechar */ }
-  if (pessoa()) el('erroPessoa').textContent = '';
-  botao('btSessao').textContent = pessoa() ? `Começar como ${pessoa()}` : 'Começar';
+  try { localStorage.setItem(GUARDA_PESSOAS, JSON.stringify({ pessoas, atual: pessoa() })); } catch { /* sem memória no navegador: vale só até fechar */ }
+  botao('btSessao').textContent = `Começar como ${rotulo()}`;
   mostrarPalavras();
   atualizarBotoes();
 }
-campo('pessoa').oninput = trocarPessoa;
+function abrirPessoas() {
+  let g: { pessoas?: unknown; atual?: unknown } = {};
+  try {
+    localStorage.removeItem('espelho-sinais-pessoa'); // apelido da versão anterior
+    g = JSON.parse(localStorage.getItem(GUARDA_PESSOAS) ?? '{}');
+  } catch { /* começa de novo */ }
+  const salvas = Array.isArray(g.pessoas) ? g.pessoas.filter(ehCodigo) : [];
+  pessoas = [...new Set([...salvas, ...banco.listar().flatMap(a => a.pessoa ?? [])])];
+  if (!pessoas.length) pessoas = [novoCodigo()];
+  mostrarPessoas(ehCodigo(g.atual) ? g.atual : pessoas[0]);
+}
+el('pessoa').onchange = trocarPessoa;
+botao('btPessoa').onclick = () => { pessoas.push(novoCodigo()); mostrarPessoas(pessoas[pessoas.length - 1]); el('pessoa').focus(); };
 const avisarArq = (t: string, erro = false) => { el('stArq').textContent = t; el('stArq').classList.toggle('erro', erro); };
 
 // Gravar modelo --------------------------------------------------------------
@@ -227,7 +239,7 @@ botao('btMesmoAssim').onclick = async () => {
 };
 
 const novaAmostra = (sinal: string, quadros: Quadro[], origem: Amostra['origem']): Amostra =>
-  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros, pessoa: pessoa() || undefined, fonte: 'nossa' });
+  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros, pessoa: pessoa(), fonte: 'nossa' });
 
 async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem']) {
   try {
@@ -237,8 +249,8 @@ async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem
   atualizarLista();
 }
 
-botao('btGrav').onclick = async () => { const n = lerPessoa() && lerNome(); if (n) await salvar(n, await capturar(), 'camera'); };
-botao('btArq').onclick = () => { if (lerPessoa()) campo('arq').click(); };
+botao('btGrav').onclick = async () => { const n = lerNome(); if (n) await salvar(n, await capturar(), 'camera'); };
+botao('btArq').onclick = () => campo('arq').click();
 
 /** Lê um vídeo quadro a quadro, para não perder pontos em máquina lenta. O vídeo é descartado no fim. */
 async function lerVideo(arquivo: File): Promise<Quadro[] | null> {
@@ -273,9 +285,9 @@ async function lerVideo(arquivo: File): Promise<Quadro[] | null> {
 }
 
 campo('arq').onchange = async () => {
-  const arquivos = [...campo('arq').files ?? []], nome = campo('nome').value.trim().toLowerCase(), quem = pessoa();
+  const arquivos = [...campo('arq').files ?? []], nome = campo('nome').value.trim().toLowerCase();
   campo('arq').value = '';
-  if (!arquivos.length || !quem) return;
+  if (!arquivos.length) return;
   const fonte = document.querySelector<HTMLInputElement>('input[name=dono]:checked')!.value as Fonte;
   const lista = arquivos.map(arquivo => ({ arquivo, sinal: nome || sinalDoArquivo(arquivo.name) }));
   if (lista.some(v => !v.sinal)) {
@@ -284,7 +296,7 @@ campo('arq').onchange = async () => {
   }
   const quantos = new Map<string, number>();
   for (const v of lista) quantos.set(v.sinal, (quantos.get(v.sinal) ?? 0) + 1);
-  if (!confirm(`Pessoa: ${quem}\nSinais: ${[...quantos].map(([s, n]) => `${s} (${n})`).join(', ')}\n\nEstá certo?`)) return;
+  if (!confirm(`${rotulo()}\nSinais: ${[...quantos].map(([s, n]) => `${s} (${n})`).join(', ')}\n\nEstá certo?`)) return;
   esperarEscolha(null);
   if (fluxo) desligar();
   ocupar(true);
@@ -295,7 +307,7 @@ campo('arq').onchange = async () => {
     try {
       const q = await lerVideo(arquivo);
       if (!q || perdeuMaos(q)) throw new Error('não vi bem as mãos');
-      await banco.guardar({ ...novaAmostra(sinal, q, 'video'), pessoa: quem, fonte });
+      await banco.guardar({ ...novaAmostra(sinal, q, 'video'), fonte });
       guardados++;
     } catch (e) { falhas.push(`${arquivo.name}: ${msgErro(e)}`); }
   }
@@ -334,7 +346,6 @@ function atualizarLista() {
   if (nomes.includes(atual)) alvo.value = atual;
   botao('btExp').disabled = !nomes.length;
   avisar('stEnvio', ''); // mudou o que há para enviar: o aviso do último envio não vale mais
-  el('pessoas').replaceChildren(...[...new Set(banco.listar().flatMap(a => a.pessoa ?? []))].sort().map(p => new Option(p, p)));
   mostrarFonte();
   mostrarPalavras();
   atualizarBotoes();
@@ -357,6 +368,7 @@ campo('imp').onchange = async () => {
   try { dizer(`${await banco.importar(await arquivo.text())} gravações importadas.`); }
   catch { dizer('Esse arquivo não é um JSON do Espelho de Sinais.', true); }
   atualizarLista();
+  abrirPessoas();
 };
 
 // Login e envio --------------------------------------------------------------
@@ -420,7 +432,7 @@ function palavrasMarcadas(): string[] { return [...document.querySelectorAll<HTM
 function mostrarPalavras() {
   el('palavras').replaceChildren(...temaAtual().palavras.map(p => {
     const l = document.createElement('label'), i = document.createElement('input');
-    const n = banco.listar().filter(a => a.sinal === p && (!pessoa() || a.pessoa === pessoa())).length;
+    const n = banco.listar().filter(a => a.sinal === p && a.pessoa === pessoa()).length;
     i.type = 'checkbox';
     i.value = p;
     i.checked = n < REPETICOES;
@@ -483,7 +495,6 @@ async function gravarPalavra(palavra: string): Promise<number> {
 }
 
 botao('btSessao').onclick = async () => {
-  if (!lerPessoa()) return;
   const palavras = palavrasMarcadas();
   esperarEscolha(null);
   if (!fluxo) await ligar();
@@ -661,7 +672,6 @@ function abrirOutro(sim: boolean) {
 
 botao('btAdiv').onclick = async () => {
   avisarA('');
-  if (!lerPessoa()) return;
   if (!fluxo) await ligar();
   if (!fluxo) return;
   const q = await capturar();
@@ -720,7 +730,6 @@ document.querySelector<HTMLElement>('[role=tablist]')!.onkeydown = e => {
 };
 
 await banco.abrir();
-try { campo('pessoa').value = localStorage.getItem(GUARDA_PESSOA) ?? ''; } catch { /* sem memória no navegador */ }
 atualizarLista();
-trocarPessoa();
+abrirPessoas();
 escolherTela().catch(e => { el('fConta').hidden = false; avisar('stConta', msgErro(e), true); });

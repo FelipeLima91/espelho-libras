@@ -25,7 +25,7 @@ No plano gratuito do GitHub, o Pages só funciona com o repositório público. S
 
 Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authentication > Users.
 
-Antes de gravar, preencha **Quem faz os sinais?** com um apelido e troque quando outra pessoa for gravar.
+Antes de gravar, confira **Quem faz os sinais?** e troque quando outra pessoa for gravar. Nenhum nome é guardado, só um código sorteado.
 
 1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco. O botão **Enviar gravações** também aparece em todas as abas.
 2. **Gravar:** escreva o nome do sinal e grave pela câmera, 3 vezes ou mais. Em Sinais em vídeos, escolha um ou mais vídeos de até 15 segundos, com um sinal em cada um: o app guarda os pontos e descarta o vídeo.

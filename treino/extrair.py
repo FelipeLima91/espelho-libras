@@ -1,7 +1,8 @@
 """Tira os pontos de uma pasta de vídeos, com o mesmo rastreador e as mesmas opções do app.
 
 Uso: python treino/extrair.py PASTA --fonte nossa|livre|pesquisa
-A pasta tem um nível por sinal e outro por pessoa: PASTA/bom dia/ana/1.mp4
+A pasta tem um nível por sinal e outro por pessoa: PASTA/bom dia/pessoa1/1.mp4
+Não use nomes nas pastas: o nome da pasta vai junto com os pontos.
 Só lê os vídeos: não copia, não altera e não apaga. Quem já foi extraído é pulado.
 """
 import argparse, hashlib, json, multiprocessing as mp

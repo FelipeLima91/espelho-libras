@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adivinhar, amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, perdeuMaos, sinalDoArquivo, type Quadro, type Resultado } from '../src/core';
+import { adivinhar, amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, novoCodigo, ehCodigo, perdeuMaos, semNome, sinalDoArquivo, type Amostra, type Quadro, type Resultado } from '../src/core';
 
 /** Gerador de sinais sintéticos, com ruído repetível. */
 const PROP = 4 / 3;
@@ -167,7 +167,16 @@ describe('dados para treino', () => {
     const a = { id: '1', sinal: 'x', origem: 'camera', data: '2027-01-01', quadros: sinal()! };
     expect(amostraValida(a)).toBe(true);
     expect(amostraValida({ ...a, pessoa: 'ana', fonte: 'livre' })).toBe(true);
-    expect(amostraValida({ ...a, pessoa: '' })).toBe(false);
     expect(amostraValida({ ...a, fonte: 'outra' })).toBe(false);
+  });
+  it('troca nome por código, sempre o mesmo para a mesma pessoa', () => {
+    const a = (pessoa?: string) => ({ id: '1', sinal: 'x', origem: 'camera', data: '2027-01-01', quadros: [], pessoa }) as Amostra, trocas = new Map<string, string>();
+    const [ana, bia, ana2] = ['ana', 'bia', 'ana'].map(p => semNome(a(p), trocas).pessoa);
+    expect(ehCodigo(ana) && ehCodigo(bia)).toBe(true);
+    expect(ana).toBe(ana2);
+    expect(ana).not.toBe(bia);
+    const c = novoCodigo();
+    expect(semNome(a(c), trocas).pessoa).toBe(c);
+    expect(semNome(a(), trocas).pessoa).toBeUndefined();
   });
 });

@@ -46,10 +46,10 @@ li button{min-height:44px;padding:4px 12px}
 .mut{color:var(--mut);font-size:15px}
 [hidden]{display:none!important}
 input[type=range]{width:100%;accent-color:var(--ac);height:32px}
-.quem input{width:100%;margin-top:6px}
-.quem p{margin:6px 0 0}
+.quem .lin{margin-top:6px}
+.quem p{margin:8px 0 0}
 p.erro,#stArq.erro{color:var(--bad);font-weight:600}
-#erroPessoa:empty,#stArq:empty{margin:0}
+#stArq:empty{margin:0}
 #stArq{font-weight:600;overflow-wrap:anywhere}
 .login{display:block;max-width:460px}
 .conta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}

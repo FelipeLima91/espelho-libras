@@ -12,7 +12,7 @@ python -m venv .venv && .venv/bin/pip install -r treino/requirements.txt
 
 ## Passo a passo
 
-1. **Vídeos:** organize em pastas, um sinal por vídeo: `videos/bom dia/ana/1.mp4`. Depois rode `python treino/extrair.py videos --fonte nossa`.
+1. **Vídeos:** organize em pastas, um sinal por vídeo: `videos/bom dia/pessoa1/1.mp4`. Não use nomes de pessoas. Depois rode `python treino/extrair.py videos --fonte nossa`.
 2. **Gravações do app:** toque em Exportar JSON e ponha o arquivo em `treino/dados/exportados/`.
 3. **Juntar:** `node treino/preparar.ts`
 4. **Medir:** `python treino/treinar.py medir`. Cada pessoa é testada sem ter entrado no treino.
