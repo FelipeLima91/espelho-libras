@@ -1,6 +1,6 @@
 import './style.css';
 import * as banco from './banco';
-import { avaliar, lerQuadro, normalizar, perdeuMaos, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { adivinhar, avaliar, lerQuadro, normalizar, perdeuMaos, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar } from './rastreador';
@@ -53,6 +53,7 @@ function atualizarBotoes() {
   botao('btMesmoAssim').disabled = ocupado;
   botao('btSessao').disabled = ocupado || !palavrasMarcadas().length;
   botao('btTent').disabled = !livre || !banco.listar().length;
+  botao('btAdiv').disabled = ocupado || new Set(banco.listar().map(a => a.sinal)).size < 2;
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
 }
@@ -269,6 +270,8 @@ function atualizarLista() {
   alvo.replaceChildren(...nomes.map(n => new Option(n, n)));
   if (nomes.includes(atual)) alvo.value = atual;
   botao('btExp').disabled = !nomes.length;
+  el('sabeA').textContent = nomes.length < 2 ? 'Grave pelo menos 2 sinais diferentes neste aparelho para eu poder adivinhar.'
+    : `Conheço ${nomes.length} sinais gravados neste aparelho. Escolha um, sem me contar qual.`;
   mostrarPalavras();
   atualizarBotoes();
   animarModelo();
@@ -531,9 +534,78 @@ alvo.onchange = () => { el('res').hidden = true; animarModelo(); };
 campo('rigor').oninput = () => { el('rigorV').textContent = campo('rigor').value; };
 campo('soPontos').onchange = () => { video.style.opacity = campo('soPontos').checked ? '0' : '1'; };
 
+// Adivinhar ------------------------------------------------------------------
+
+/** Sinal feito, esperando a pessoa dizer qual era. */
+let misterio: { quadros: Quadro[]; palpites: string[] } | null = null;
+let acertos = 0, rodadas = 0;
+
+const avisarA = (t: string, erro = false) => { el('stAdiv').textContent = t; el('stAdiv').classList.toggle('erro', erro); };
+
+function mostrarPalpite(m: typeof misterio) {
+  misterio = m;
+  el('comecoA').hidden = !!m;
+  el('palpite').hidden = !m;
+  abrirOutro(false);
+  if (!m) return;
+  const [um, dois] = m.palpites;
+  el('palpite1').textContent = um;
+  botao('btSegundo').hidden = !dois;
+  botao('btSegundo').textContent = `Era ${dois}`;
+  const nomes = new Set([...banco.listar().map(a => a.sinal), ...TEMAS.flatMap(t => t.palavras)]);
+  el<HTMLSelectElement>('qual').replaceChildren(new Option('Escolha', ''),
+    ...[...nomes].filter(n => !m.palpites.includes(n)).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(n => new Option(n, n)));
+  botao('btQual').disabled = true;
+  el('palpite').scrollIntoView({ block: 'nearest' });
+  el('palpite1').focus({ preventScroll: true });
+}
+function abrirOutro(sim: boolean) {
+  el('outro').hidden = !sim;
+  botao('btOutro').setAttribute('aria-expanded', String(sim));
+}
+
+botao('btAdiv').onclick = async () => {
+  avisarA('');
+  if (!fluxo) await ligar();
+  if (!fluxo) return;
+  const q = await capturar();
+  const problema = !q ? SEM_MAOS : perdeuMaos(q) ? PERDEU : '';
+  const palpites = q && !problema ? adivinhar([...banco.listar()], q) : [];
+  if (q && palpites.length) { dizer(''); mostrarPalpite({ quadros: q, palpites }); return; }
+  avisarA(`${problema || 'Não deu para comparar.'} Essa não contou.`, true);
+  el('stAdiv').scrollIntoView({ block: 'nearest' });
+  botao('btAdiv').focus({ preventScroll: true });
+};
+
+/** Guarda a gravação com o nome que a pessoa confirmou e atualiza o placar. */
+async function responder(sinal: string) {
+  if (!misterio) return;
+  const { quadros, palpites } = misterio;
+  misterio = null;
+  rodadas++;
+  if (sinal === palpites[0]) acertos++;
+  el('placar').textContent = `Acertei de primeira: ${acertos} de ${rodadas}`;
+  let erro = false;
+  try { await banco.guardar(novaAmostra(sinal, quadros, 'camera')); } catch { erro = true; }
+  atualizarLista();
+  voltarAoComeco(erro ? 'Não consegui guardar. O espaço do navegador pode estar cheio.' : `Guardei como "${sinal}". Vamos outro?`, erro);
+}
+function voltarAoComeco(t: string, erro = false) {
+  mostrarPalpite(null);
+  avisarA(t, erro);
+  botao('btAdiv').textContent = 'Fazer outro sinal';
+  botao('btAdiv').focus();
+}
+botao('btSim').onclick = () => misterio && responder(misterio.palpites[0]);
+botao('btSegundo').onclick = () => misterio && responder(misterio.palpites[1]);
+botao('btOutro').onclick = () => { const abrir = el('outro').hidden === true; abrirOutro(abrir); if (abrir) el('qual').focus(); };
+el<HTMLSelectElement>('qual').onchange = () => { botao('btQual').disabled = !el<HTMLSelectElement>('qual').value; };
+botao('btQual').onclick = () => responder(el<HTMLSelectElement>('qual').value);
+botao('btNada').onclick = () => voltarAoComeco('Não guardei essa, e ela não contou.');
+
 // Abas -----------------------------------------------------------------------
 
-const ABAS = ['S', 'G', 'P'] as const;
+const ABAS = ['S', 'G', 'P', 'A'] as const;
 function trocarAba(k: typeof ABAS[number]) {
   for (const i of ABAS) {
     const ativa = i === k;

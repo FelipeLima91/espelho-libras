@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, perdeuMaos, type Quadro, type Resultado } from '../src/core';
+import { adivinhar, amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, perdeuMaos, type Quadro, type Resultado } from '../src/core';
 
 /** Gerador de sinais sintéticos, com ruído repetível. */
 const PROP = 4 / 3;
@@ -146,4 +146,12 @@ it('amostraValida recusa dados quebrados', () => {
   expect(amostraValida(a)).toBe(true);
   expect(amostraValida({ ...a, quadros: [{ t: 0 }] })).toBe(false);
   expect(amostraValida(null)).toBe(false);
+});
+
+it('adivinhar devolve os sinais do mais parecido para o menos parecido, sem repetir', () => {
+  const b = sinal({ dedos: [1, 0, 1, 1, 1], caminho: 'v' })!;
+  const banco = [{ sinal: 'a', quadros: modelo }, { sinal: 'b', quadros: b }, { sinal: 'b', quadros: b }];
+  expect(adivinhar(banco, b)).toEqual(['b', 'a']);
+  expect(adivinhar(banco, modelo)).toEqual(['a', 'b']);
+  expect(adivinhar([], modelo)).toEqual([]);
 });

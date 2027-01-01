@@ -313,15 +313,24 @@ export function comparar(modelo: Quadro[], tentativa: Quadro[]): Resultado | nul
 
 export interface Avaliacao { resultado: Resultado | null; melhor: { sinal: string; total: number } | null }
 
-/** Compara com todas as gravações. `melhor` é o sinal mais parecido, mesmo que não seja o alvo. */
-export function avaliar(banco: Pick<Amostra, 'sinal' | 'quadros'>[], tentativa: Quadro[], alvo: string): Avaliacao {
+/** Melhor resultado de cada sinal, do mais parecido para o menos parecido. */
+function classificar(banco: Pick<Amostra, 'sinal' | 'quadros'>[], tentativa: Quadro[]): [string, Resultado][] {
   const por = new Map<string, Resultado>();
   for (const s of banco) {
     const r = comparar(s.quadros, tentativa);
     if (r && r.total > (por.get(s.sinal)?.total ?? -1)) por.set(s.sinal, r);
   }
-  const [topo] = [...por].sort((a, b) => b[1].total - a[1].total);
-  return { resultado: por.get(alvo) ?? null, melhor: topo ? { sinal: topo[0], total: topo[1].total } : null };
+  return [...por].sort((a, b) => b[1].total - a[1].total);
+}
+
+/** Sinais mais parecidos com a tentativa, sem saber qual a pessoa quis fazer. Sempre aponta um, mesmo que o sinal não esteja no banco. */
+export const adivinhar = (banco: Pick<Amostra, 'sinal' | 'quadros'>[], tentativa: Quadro[], quantos = 2): string[] =>
+  classificar(banco, tentativa).slice(0, quantos).map(([sinal]) => sinal);
+
+/** Compara com todas as gravações. `melhor` é o sinal mais parecido, mesmo que não seja o alvo. */
+export function avaliar(banco: Pick<Amostra, 'sinal' | 'quadros'>[], tentativa: Quadro[], alvo: string): Avaliacao {
+  const ordem = classificar(banco, tentativa), topo = ordem[0];
+  return { resultado: ordem.find(([sinal]) => sinal === alvo)?.[1] ?? null, melhor: topo ? { sinal: topo[0], total: topo[1].total } : null };
 }
 
 /** Valida uma amostra vinda de arquivo importado. */

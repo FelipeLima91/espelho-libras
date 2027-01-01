@@ -29,6 +29,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 - Cada mão é avaliada sozinha e pesa pelo quanto foi vista. Se a câmera só viu uma das mãos de um sinal de duas, no modelo ou na tentativa, essa mão basta. Por isso o app não cobra a segunda mão: `maos` só informa.
 - `perdeuMaos` avisa quando nenhuma das mãos aparece bem. Em Gravar, a pessoa escolhe entre gravar de novo e guardar; em Praticar, a tentativa não conta como erro.
 - DTW alinha ritmos diferentes. Depois sai uma nota para cada parâmetro da Libras: configuração (`cfg`), orientação (`ori`), local (`loc`), movimento (`mov`) e expressão (`exp`).
+- `adivinhar` ordena os sinais do aparelho pela nota, sem saber qual a pessoa quis fazer. A nota não separa sinal conhecido de desconhecido (testado com 25 gravações), então a tela diz "Acho que é" e pergunta. A resposta guarda a gravação com o nome confirmado.
 - `total` mistura a média e o pior parâmetro, porque um parâmetro errado já muda o sinal.
 - `exp` é experimental e não entra em `total`. É a pior entre a média do rosto e o sorriso (largura e cantos da boca). `TOLERANCIA.boca` e `SORRISO_CLARO` vêm de 18 gravações reais de uma pessoa; só o sorriso foi testado, sobrancelhas ainda não.
 - `TOLERANCIA` foi ajustada com dados sintéticos, menos `boca`. Só mude com base em gravações reais e registre o motivo no commit.
