@@ -17,6 +17,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/desenho.ts`: esqueleto no canvas.
 - `teste.html`, `src/teste.ts` e `src/contagem.ts`: teste guiado que compara o rastreador atual com o novo (`@mediapipe/tasks-vision`) nas mesmas imagens, com a câmera em duas alturas. Não guarda nem envia nada. O modelo novo é baixado e conferido por `scripts/copiar-mediapipe.mjs`.
 - `src/treinado.ts` e `public/modelo/`: modelo treinado que reconhece 20 sinais em Adivinhar, sem gravação no aparelho. Feito com a MINDS-Libras (CC BY 4.0, uso comercial permitido): o crédito aos autores tem de aparecer na tela. Serve para reconhecer, não para ensinar. Em pessoas fora do treino acertou 1.134 de 1.157 vídeos de estúdio; no celular, com uma pessoa, 10 de 13 de primeira e 12 de 13 entre os 2 primeiros. `tests/treinado.test.ts` confere se as notas batem com as do treino em Python.
+- `treino/`: extrai pontos de pastas de vídeos, junta com as exportações do app, mede com cada pessoa de fora e exporta o modelo. Passo a passo em `treino/LEIA-ME.md`. Os dados ficam em `treino/dados/`, fora do git.
 - `src/temas.ts`: palavras das sessões de gravação. Só a palavra em português, nunca a descrição do sinal.
 - `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta.
 
@@ -34,6 +35,12 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 - `total` mistura a média e o pior parâmetro, porque um parâmetro errado já muda o sinal.
 - `exp` é experimental e não entra em `total`. É a pior entre a média do rosto e o sorriso (largura e cantos da boca). `TOLERANCIA.boca` e `SORRISO_CLARO` vêm de 18 gravações reais de uma pessoa; só o sorriso foi testado, sobrancelhas ainda não.
 - `TOLERANCIA` foi ajustada com dados sintéticos, menos `boca`. Só mude com base em gravações reais e registre o motivo no commit.
+
+## Pessoa e fonte
+
+- Cada gravação guarda `pessoa` (apelido ou código, nunca nome completo) e `fonte`: `nossa`, `livre` (licença permite vender) ou `pesquisa` (só estudo). As antigas não têm `pessoa`.
+- Modelo que vai para produto vendido só usa `nossa` e `livre`. `treino/treinar.py` já separa.
+- Não misture a mesma pessoa no treino e no teste: o acerto sai maior do que é.
 
 ## Regras
 

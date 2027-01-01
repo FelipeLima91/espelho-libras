@@ -25,8 +25,10 @@ No plano gratuito do GitHub, o Pages só funciona com o repositório público. S
 
 Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authentication > Users.
 
+Antes de gravar, preencha **Quem faz os sinais?** com um apelido e troque quando outra pessoa for gravar.
+
 1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco. O botão **Enviar gravações** também aparece em todas as abas.
-2. **Gravar:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
+2. **Gravar:** escreva o nome do sinal e grave pela câmera, 3 vezes ou mais. Em Sinais em vídeos, escolha um ou mais vídeos de até 15 segundos, com um sinal em cada um: o app guarda os pontos e descarta o vídeo.
 3. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
 4. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
 5. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
@@ -38,6 +40,8 @@ Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authe
 | `npm run dev` | Abre o app para desenvolvimento |
 | `npm test` | Testa o núcleo de comparação |
 | `npm run build` | Confere os tipos e gera `dist/` |
+
+Para treinar o modelo, veja [treino/LEIA-ME.md](treino/LEIA-ME.md).
 
 ## Situação
 

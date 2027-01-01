@@ -49,7 +49,7 @@ export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: numb
   const novas = amostras.filter(a => !ja.has(a.id));
   for (const [i, a] of novas.entries()) {
     const { error: falha } = await tabela.upsert(
-      { id: a.id, sinal: a.sinal, origem: a.origem, data: a.data, versao: VERSAO, quadros: a.quadros },
+      { id: a.id, sinal: a.sinal, origem: a.origem, data: a.data, versao: VERSAO, quadros: a.quadros, pessoa: a.pessoa ?? null, fonte: a.fonte ?? 'nossa' },
       { onConflict: 'dono,id', ignoreDuplicates: true });
     if (falha) throw traduzir(falha);
     aoAvancar(100 * (i + 1) / novas.length);

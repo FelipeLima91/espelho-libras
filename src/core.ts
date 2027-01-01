@@ -10,7 +10,12 @@ export type Pontos = Ponto[] | null;
 export interface QuadroBruto { t: number; p: Pontos; d: Pontos; e: Pontos; f: Pontos }
 export interface Quadro extends QuadroBruto { p: Ponto[] }
 
-export interface Amostra { id: string; sinal: string; origem: 'camera' | 'video'; data: string; quadros: Quadro[] }
+/** De onde veio: gravada por nós, de outros com licença que permite vender, ou de outros só para estudo. */
+export const FONTES = ['nossa', 'livre', 'pesquisa'] as const;
+export type Fonte = typeof FONTES[number];
+
+/** `pessoa` é apelido ou código de quem fez o sinal. Gravações antigas não têm `pessoa` nem `fonte`. */
+export interface Amostra { id: string; sinal: string; origem: 'camera' | 'video'; data: string; quadros: Quadro[]; pessoa?: string; fonte?: Fonte }
 
 interface Marco { x: number; y: number; z?: number }
 export interface ResultadoHolistic {
@@ -333,11 +338,18 @@ export function avaliar(banco: Pick<Amostra, 'sinal' | 'quadros'>[], tentativa: 
   return { resultado: ordem.find(([sinal]) => sinal === alvo)?.[1] ?? null, melhor: topo ? { sinal: topo[0], total: topo[1].total } : null };
 }
 
+/** Nome do sinal a partir do arquivo: "Bom_dia (2).mp4" vira "bom dia". Devolve '' para nomes que a câmera inventa, como IMG_1234. */
+export function sinalDoArquivo(arquivo: string): string {
+  const n = arquivo.normalize('NFC').replace(/\.[^.]+$/, '').replace(/_/g, ' ').toLowerCase().replace(/[\s-]*\(?\d+\)?\s*$/, '').trim();
+  return /\d{3}/.test(n) || /^(img|vid|video|vídeo|mov|dsc|pxl|mvi|whatsapp.*|screen.*|gravação.*)?$/.test(n) ? '' : n;
+}
+
 /** Valida uma amostra vinda de arquivo importado. */
 export function amostraValida(a: unknown): a is Amostra {
   const pts = (l: unknown, n: number, nulo = true) => (nulo && l === null) ||
     (Array.isArray(l) && l.length === n && l.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)));
   const o = a as Partial<Amostra> | null;
-  return !!o && typeof o.id === 'string' && typeof o.sinal === 'string' && Array.isArray(o.quadros) && o.quadros.length >= 6 &&
+  return !!o && typeof o.id === 'string' && typeof o.sinal === 'string' &&
+    (o.pessoa === undefined || (typeof o.pessoa === 'string' && o.pessoa.length > 0 && o.pessoa.length <= 40)) && (o.fonte === undefined || FONTES.includes(o.fonte)) && Array.isArray(o.quadros) && o.quadros.length >= 6 &&
     o.quadros.every(q => !!q && Number.isFinite(q.t) && pts(q.p, POSE.length, false) && pts(q.d, 21) && pts(q.e, 21) && pts(q.f, ROSTO.length));
 }

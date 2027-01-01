@@ -9,3 +9,7 @@ sinais*.json
 *.webm
 *.mp4
 *.mov
+
+# Pontos e modelos de treino
+treino/dados/
+__pycache__/

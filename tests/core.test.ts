@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adivinhar, amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, perdeuMaos, type Quadro, type Resultado } from '../src/core';
+import { adivinhar, amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, perdeuMaos, sinalDoArquivo, type Quadro, type Resultado } from '../src/core';
 
 /** Gerador de sinais sintéticos, com ruído repetível. */
 const PROP = 4 / 3;
@@ -154,4 +154,20 @@ it('adivinhar devolve os sinais do mais parecido para o menos parecido, sem repe
   expect(adivinhar(banco, b)).toEqual(['b', 'a']);
   expect(adivinhar(banco, modelo)).toEqual(['a', 'b']);
   expect(adivinhar([], modelo)).toEqual([]);
+});
+
+describe('dados para treino', () => {
+  it('tira o nome do sinal do arquivo', () => {
+    expect(['Bom_dia (2).mp4', 'bom dia 3.mov', 'casa-1.mp4', 'Maçã.webm'.normalize('NFD'), 'bem-vindo.mp4'].map(sinalDoArquivo)).toEqual(['bom dia', 'bom dia', 'casa', 'maçã', 'bem-vindo']);
+  });
+  it('não inventa sinal com nome de câmera', () => {
+    for (const n of ['IMG_1234.MOV', 'VID_20270101_101010.mp4', 'PXL_20270101.mp4', 'WhatsApp Video 2027-01-01 at 10.10.10.mp4', '001.mp4', 'video (1).mp4']) expect(sinalDoArquivo(n)).toBe('');
+  });
+  it('aceita gravação antiga sem pessoa e recusa valores errados', () => {
+    const a = { id: '1', sinal: 'x', origem: 'camera', data: '2027-01-01', quadros: sinal()! };
+    expect(amostraValida(a)).toBe(true);
+    expect(amostraValida({ ...a, pessoa: 'ana', fonte: 'livre' })).toBe(true);
+    expect(amostraValida({ ...a, pessoa: '' })).toBe(false);
+    expect(amostraValida({ ...a, fonte: 'outra' })).toBe(false);
+  });
 });

@@ -32,8 +32,6 @@
   </div>
   <div class="lin">
     <button class="p" id="btCam">Ligar câmera</button>
-    <button id="btArq">Extrair pontos de um vídeo</button>
-    <input type="file" id="arq" accept="video/*" hidden>
     <label><input type="checkbox" id="soPontos"> Mostrar só os pontos</label>
   </div>
   <div id="controles" hidden><button id="btRefazer">Errei, refazer palavra</button><button id="btPular">Pular palavra</button><button id="btParar">Parar</button></div>
@@ -44,6 +42,13 @@
   </div>
 </section>
 <section aria-label="Atividade">
+  <div class="card quem">
+    <label for="pessoa">Quem faz os sinais?</label>
+    <input type="text" id="pessoa" list="pessoas" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Ex.: ana" aria-describedby="dicaPessoa">
+    <datalist id="pessoas"></datalist>
+    <p class="mut" id="dicaPessoa">Use um apelido, não o nome completo. Troque quando outra pessoa for gravar. Criança só com autorização do responsável.</p>
+    <p class="erro" id="erroPessoa" role="alert"></p>
+  </div>
   <div role="tablist" aria-label="Modo">
     <button role="tab" id="tS" aria-controls="pS" aria-selected="true">Sessão</button>
     <button role="tab" id="tG" aria-controls="pG" aria-selected="false" tabindex="-1">Gravar</button>
@@ -70,6 +75,19 @@
       <label for="nome">Nome do sinal</label>
       <div class="lin"><input type="text" id="nome" autocomplete="off" placeholder="Ex.: casa"><button class="p" id="btGrav" disabled>Gravar</button></div>
       <p class="mut">Grave o mesmo sinal 3 vezes ou mais, de preferência com pessoas diferentes.</p>
+    </div>
+    <div class="card">
+      <h2>Sinais em vídeos</h2>
+      <p>Escolha um ou mais vídeos, com um sinal em cada um. O app guarda os pontos e descarta o vídeo.</p>
+      <fieldset class="opcoes"><legend>De quem é o vídeo?</legend>
+        <label><input type="radio" name="dono" value="nossa" checked> Nosso, com autorização de quem aparece</label>
+        <label><input type="radio" name="dono" value="livre"> De outros, com licença que permite vender</label>
+        <label><input type="radio" name="dono" value="pesquisa"> De outros, só para estudo</label>
+      </fieldset>
+      <button class="p" id="btArq">Escolher vídeos</button>
+      <input type="file" id="arq" accept="video/*" multiple hidden>
+      <p class="mut">Se o nome do sinal acima estiver vazio, uso o nome do arquivo. Ex.: "bom dia 2.mp4" vira "bom dia".</p>
+      <p id="stArq" role="status"></p>
     </div>
     <div class="card">
       <h2>Sinais guardados</h2><ul id="lista"></ul>
