@@ -33,3 +33,10 @@ Ponto não é vídeo, mas também pode ser dado pessoal: jeito de mover, propor�
 ## Quantas pessoas
 
 No teste com a MINDS-Libras, o modelo empatou com a comparação do app com 1 ou 2 pessoas por sinal e passou na frente com 4. Mais pessoas ajudam mais do que muitas repetições da mesma.
+
+## Bases de estudo no Supabase
+
+A pasta privada `bases-de-estudo` (Storage) guarda só pontos, separada da tabela `gravacoes`. O app não lê essa pasta.
+
+- `uece-v4-.../`: LIBRAS-EQT-UECE v4, 5.335 gravações, 178 palavras e frases, 5 pessoas. Licença CC BY-NC 4.0: só estudo, nunca em produto vendido. Créditos e como juntar as duas partes estão no `LEIA-ME.txt` da pasta.
+- O arquivo traz os pontos brutos (`brutos`), um JSON por linha. A proporção 16:9 e os 30 quadros por segundo são suposições.
