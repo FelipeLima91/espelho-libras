@@ -38,7 +38,7 @@ label{font-weight:600}
 .trilho i{display:block;height:100%;background:var(--ok)}
 .trilho i.m{background:#b07800}.trilho i.b{background:var(--bad)}
 #veredito{font-size:24px;font-weight:750;margin:4px 0 8px}
-#modelo,#trecho,#mapa{width:100%;aspect-ratio:4/3;background:#0f191e;border-radius:10px;display:block}
+#modelo,#trecho,#mapa,#visto{width:100%;aspect-ratio:4/3;background:#0f191e;border-radius:10px;display:block}
 ul{list-style:none;padding:0;margin:0}
 li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
 li:first-child{border:0}
@@ -105,4 +105,7 @@ footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #stLista{font-weight:600;margin:10px 0}
 #stLista.erro{color:var(--bad)}
 #lista{max-height:60vh;overflow-y:auto}
-#lista span{overflow-wrap:anywhere}
+#lista li{flex-wrap:wrap}
+#lista li>span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+#visor{flex:0 0 100%}
+#visor .lin{justify-content:space-between;margin-top:8px}

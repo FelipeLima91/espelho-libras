@@ -43,6 +43,8 @@ let vinte: treinado.Treinado | null = null;
 let pararLeitura = false;
 /** Trechos achados no vídeo, esperando confirmação. */
 let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
+/** Gravação aberta em Sinais guardados. */
+let visto: { sinal: string; vez: number } | null = null;
 /** Mapa de marcação que aparece na conferência. */
 let mapaVisto: Mapa | null = null;
 let noTrecho = 0, guardadosV = 0;
@@ -331,6 +333,29 @@ campo('arq').onchange = async () => {
   avisarArq(`Gravações guardadas: ${guardados} de ${lista.length}.${falhas.length ? ` Não deu: ${falhas.join('; ')}` : ''}`, falhas.length > 0);
 };
 
+const gravacoesDe = (sinal: string) => banco.listar().filter(a => a.sinal === sinal);
+/** Abre a animação embaixo do nome do sinal, ou fecha. Não cria arquivo: redesenha os pontos guardados. */
+function verSinal(sinal: string | null, vez = 0) {
+  visto = sinal === null ? null : { sinal, vez };
+  el('visor').hidden = !visto;
+  for (const b of el('lista').querySelectorAll<HTMLButtonElement>('button[aria-expanded]')) {
+    const aberto = b.dataset.sinal === sinal;
+    b.setAttribute('aria-expanded', String(aberto));
+    b.textContent = aberto ? 'Fechar' : 'Ver';
+    b.setAttribute('aria-label', `${b.textContent} ${b.dataset.sinal}`);
+    if (aberto) b.closest('li')!.append(el('visor'));
+  }
+  if (sinal !== null) {
+    const n = gravacoesDe(sinal).length;
+    el('visto').setAttribute('aria-label', `Animação dos pontos do sinal ${sinal}`);
+    el('qualVisto').textContent = `Gravação ${vez + 1} de ${n}`;
+    botao('btOutraVista').hidden = n < 2;
+    el('visor').scrollIntoView({ block: 'nearest' });
+  }
+  animarModelo();
+}
+botao('btOutraVista').onclick = () => { if (visto) verSinal(visto.sinal, (visto.vez + 1) % gravacoesDe(visto.sinal).length); };
+
 /** Para achar "maçã" digitando "maca". */
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const avisarLista = (t: string, erro = false) => { el('stLista').textContent = t; el('stLista').classList.toggle('erro', erro); };
@@ -339,17 +364,22 @@ function filtrarLista() {
   const texto = semAcento(campo('busca').value), itens = [...el('lista').children].filter((li): li is HTMLElement => li instanceof HTMLElement && li.dataset.sinal !== undefined);
   let n = 0;
   for (const li of itens) { li.hidden = !li.dataset.sinal!.includes(texto); if (!li.hidden) n++; }
+  if (visto && el('visor').parentElement?.hidden) verSinal(null);
   avisarLista(!itens.length ? '' : !texto ? `Sinais: ${itens.length}` : n ? `Achei ${n} de ${itens.length}` : 'Nenhum sinal com esse nome.');
 }
 campo('busca').oninput = filtrarLista;
 
 function atualizarLista() {
+  // O visor mora dentro da lista quando aberto: sai antes de ela ser refeita.
+  el('lista').after(el('visor'));
+  el('visor').hidden = true;
+  visto = null;
   const contagem = new Map<string, number>();
   for (const a of banco.listar()) contagem.set(a.sinal, (contagem.get(a.sinal) ?? 0) + 1);
   const nomes = [...contagem.keys()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
   el('lista').replaceChildren(...nomes.map(nome => {
-    const li = document.createElement('li'), texto = document.createElement('span'), apagar = document.createElement('button');
+    const li = document.createElement('li'), texto = document.createElement('span'), apagar = document.createElement('button'), ver = document.createElement('button');
     const n = contagem.get(nome)!;
     li.dataset.sinal = semAcento(nome);
     texto.textContent = `${nome} (${n} ${n > 1 ? 'gravações' : 'gravação'})`;
@@ -363,7 +393,13 @@ function atualizarLista() {
       avisarLista(`"${nome}" apagado. ${el('stLista').textContent}`);
       (el('buscar').hidden ? campo('nome') : campo('busca')).focus();
     };
-    li.append(texto, apagar);
+    ver.textContent = 'Ver';
+    ver.dataset.sinal = nome;
+    ver.setAttribute('aria-label', `Ver ${nome}`);
+    ver.setAttribute('aria-expanded', 'false');
+    ver.setAttribute('aria-controls', 'visor');
+    ver.onclick = () => verSinal(visto?.sinal === nome ? null : nome);
+    li.append(texto, ver, apagar);
     return li;
   }));
   if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum ainda.'; el('lista').append(li); }
@@ -646,6 +682,7 @@ function animarModelo() {
   ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
   const praticar = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
   if (!el('pP').hidden && praticar) animar(modelo, praticar);
+  else if (!el('pG').hidden && visto) animar(el<HTMLCanvasElement>('visto'), gravacoesDe(visto.sinal)[visto.vez].quadros);
   else if (!el('pM').hidden && mapaVisto) animar(el<HTMLCanvasElement>('mapa'), mapaVisto.quadros);
   else if (!el('pV').hidden && trechos[noTrecho]) animar(el<HTMLCanvasElement>('trecho'), trechos[noTrecho].quadros);
 }

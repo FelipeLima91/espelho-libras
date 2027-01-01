@@ -90,6 +90,10 @@
         <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
       <p id="stLista" role="status"></p>
       <ul id="lista"></ul>
+      <div id="visor" hidden>
+        <canvas id="visto" width="480" height="360" role="img"></canvas>
+        <div class="lin"><span id="qualVisto" role="status"></span><button id="btOutraVista">Ver a próxima</button></div>
+      </div>
       <div class="lin"><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button><input type="file" id="imp" accept="application/json,.json" hidden></div>
     </div>
   </div>
