@@ -129,12 +129,8 @@
       <div class="respostas">
         <button class="p" id="btSimV">Sim, guardar</button>
         <button id="btNaoV">Não</button>
-        <button id="btOutroV" aria-expanded="false" aria-controls="outroV">É outro sinal</button>
+        <button id="btOutroV" aria-haspopup="dialog">É outro sinal</button>
         <button id="btFimV">Parar aqui</button>
-      </div>
-      <div id="outroV" hidden>
-        <label for="qualV">Qual é o sinal?</label>
-        <div class="lin"><input type="text" id="qualV" autocomplete="off"><button class="p" id="btQualV">Guardar</button></div>
       </div>
     </div>
   </div>
@@ -175,8 +171,9 @@
     <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p></div>
     <div class="card" id="semSinais" hidden><p>Nenhum sinal neste aparelho ainda. Grave um sinal, ou volte ao início e toque em Banco e arquivos para baixar.</p></div>
     <div class="card" id="cartaoRepetir">
-      <label for="alvo">Sinal para praticar</label>
-      <div class="lin"><select id="alvo"></select><button class="p" id="btTent" disabled>Fazer o sinal</button></div>
+      <p class="mut">Sinal para praticar</p>
+      <div class="escolhido"><b id="alvo"></b><button id="btAlvo" aria-haspopup="dialog">Trocar sinal</button></div>
+      <button class="p largo" id="btTent" disabled>Fazer o sinal</button>
       <p class="mut">Modelo gravado, repetindo:</p>
       <canvas id="modelo" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal modelo"></canvas>
       <div style="margin-top:12px"><label for="rigor">Nota mínima para acertar: <span id="rigorV">65</span></label><input type="range" id="rigor" min="40" max="90" value="65"></div>
@@ -201,12 +198,8 @@
       <div class="respostas">
         <button class="p" id="btSim">Sim, acertou</button>
         <button id="btSegundo"></button>
-        <button id="btOutro" aria-expanded="false" aria-controls="outro">Era outro</button>
+        <button id="btOutro" aria-haspopup="dialog">Era outro</button>
         <button id="btNada">Não guardar</button>
-      </div>
-      <div id="outro" hidden>
-        <label for="qual">Qual era o sinal?</label>
-        <div class="lin"><select id="qual"></select><button class="p" id="btQual">Guardar</button></div>
       </div>
       <p class="mut">Sua resposta guarda a gravação com o nome certo neste aparelho, e isso me ajuda a acertar mais. Só vai para o banco quando você enviar.</p>
     </div>
@@ -252,6 +245,13 @@
   <canvas id="recem" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal que você acabou de gravar"></canvas>
   <p id="quantasPronto"></p>
   <div class="acoes"><button class="p" id="btMaisUma">Gravar mais uma</button><button id="btFecharPronto">Fechar</button></div>
+</dialog>
+<dialog id="procurar" aria-labelledby="tituloProcurar">
+  <div class="alto"><h2 id="tituloProcurar"></h2><button id="btFecharProcurar">Fechar</button></div>
+  <form id="fProcurar"><label for="digitado">Escreva o nome do sinal</label>
+    <input type="text" id="digitado" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" enterkeyhint="done" placeholder="Ex.: casa"></form>
+  <p id="stProcurar" role="status"></p>
+  <ul id="achados"></ul>
 </dialog>
 </main>
 <footer>© 2026 Felipe Lima. Todos os direitos reservados.</footer>

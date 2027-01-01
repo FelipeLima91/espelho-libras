@@ -15,7 +15,6 @@ const campo = (id: string) => el<HTMLInputElement>(id);
 const video = el<HTMLVideoElement>('video');
 const tela = el<HTMLCanvasElement>('tela');
 const modelo = el<HTMLCanvasElement>('modelo');
-const alvo = el<HTMLSelectElement>('alvo');
 const ctx = tela.getContext('2d')!;
 const ctxModelo = modelo.getContext('2d')!;
 
@@ -53,6 +52,8 @@ let pararLeitura = false;
 let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
 /** Gravação aberta na tela Ver todos os sinais. */
 let visto: { sinal: string; vez: number } | null = null;
+/** Sinal escolhido em Repetir um sinal. */
+let alvo = '';
 /** Sinal que acabou de ser gravado, repetindo na janela Guardado. */
 let recem: Quadro[] | null = null;
 /** Mapa de marcação que aparece na conferência. */
@@ -83,6 +84,7 @@ function atualizarBotoes() {
   botao('btGrav').disabled = botao('btDeNovo').disabled = ocupado;
   botao('btMesmoAssim').disabled = ocupado;
   botao('btSessao').disabled = ocupado || !palavrasMarcadas().length;
+  botao('btAlvo').disabled = ocupado;
   botao('btTent').disabled = ocupado || !banco.listar().length;
   botao('btAdiv').disabled = ocupado || (fonte === 'treinados' ? !vinte : new Set(banco.listar().map(a => a.sinal)).size < 2);
   el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
@@ -389,6 +391,74 @@ campo('arq').onchange = async () => {
   avisarArq(`Gravações guardadas: ${guardados} de ${lista.length}.${falhas.length ? ` Não deu: ${falhas.join('; ')}` : ''}`, falhas.length > 0);
 };
 
+// Janela Procurar ------------------------------------------------------------
+
+/** Para achar "maçã" digitando "maca". */
+const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+/** Sinais do aparelho, dos temas e do modelo treinado. */
+const nomesConhecidos = () => [...banco.listar().map(a => a.sinal), ...TEMAS.flatMap(t => t.palavras), ...vinte?.sinais ?? []];
+const janelaProcurar = el<HTMLDialogElement>('procurar');
+let procura: { nomes: string[]; novo: boolean; origem: HTMLElement; responder: (s: string | null) => void } | null = null;
+
+/** Pergunta qual é o sinal: a pessoa escreve e os resultados aparecem. Com `novo`, aceita um nome que não existe ainda. Devolve null se ela fechar. */
+function procurar(titulo: string, nomes: string[], origem: HTMLElement, novo: boolean): Promise<string | null> {
+  return new Promise(responder => {
+    procura = { nomes: [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR')), novo, origem, responder };
+    el('tituloProcurar').textContent = titulo;
+    campo('digitado').value = '';
+    mostrarAchados();
+    janelaProcurar.showModal();
+    campo('digitado').focus(); // no mesmo toque, para o teclado do celular abrir
+    void mover(janelaProcurar, origem, true);
+  });
+}
+/** O que combina com o texto: primeiro os que começam com ele, depois os que têm uma palavra que começa, depois o resto. */
+function achados(): { lista: string[]; exato: string | undefined; texto: string } {
+  const texto = campo('digitado').value.trim().toLowerCase().replace(/\s+/g, ' '), t = semAcento(texto);
+  const ordem = (n: string) => { const s = semAcento(n); return s.startsWith(t) ? 0 : s.split(/[\s-]+/).some(p => p.startsWith(t)) ? 1 : s.includes(t) ? 2 : 3; };
+  const lista = procura!.nomes.map(n => [n, ordem(n)] as const).filter(([, o]) => o < 3).sort((a, b) => a[1] - b[1]).map(([n]) => n);
+  return { lista, exato: lista.find(n => n === texto) ?? lista.find(n => semAcento(n) === t), texto };
+}
+function mostrarAchados() {
+  const { lista, exato, texto } = achados(), { novo, nomes } = procura!;
+  const linha = (rotulo: string, valor: string) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = rotulo;
+    b.onclick = () => fecharProcurar(valor);
+    li.append(b);
+    return li;
+  };
+  el('achados').replaceChildren(...lista.map(n => linha(n, n)), ...novo && texto && !exato ? [linha(`Guardar como sinal novo: "${texto}"`, texto)] : []);
+  el('achados').scrollTop = 0;
+  el('stProcurar').textContent = !texto ? `${nomes.length} sinais` : lista.length ? `Achei ${lista.length} de ${nomes.length}` : 'Nenhum sinal com esse nome.';
+}
+async function fecharProcurar(valor: string | null) {
+  if (!procura) return;
+  const { origem, responder } = procura;
+  procura = null;
+  await mover(janelaProcurar, origem, false);
+  janelaProcurar.close();
+  for (const a of janelaProcurar.getAnimations()) a.cancel();
+  responder(valor);
+}
+campo('digitado').oninput = mostrarAchados;
+el('fProcurar').onsubmit = e => {
+  e.preventDefault();
+  if (!procura) return;
+  const { lista, exato, texto } = achados();
+  // O Enter só escolhe quando não há dúvida.
+  const certo = exato ?? (texto && lista.length === 1 ? lista[0] : undefined);
+  if (texto && certo) void fecharProcurar(certo); else el('achados').querySelector('button')?.focus();
+};
+botao('btFecharProcurar').onclick = () => fecharProcurar(null);
+janelaProcurar.oncancel = e => { e.preventDefault(); void fecharProcurar(null); };
+janelaProcurar.onclick = e => { if (e.target === janelaProcurar) void fecharProcurar(null); };
+/** Com o teclado do celular aberto, a janela cabe no espaço que sobra. */
+const caber = () => janelaProcurar.style.setProperty('--sobra', `${Math.round(visualViewport?.height ?? innerHeight)}px`);
+visualViewport?.addEventListener('resize', caber);
+caber();
+
 const gravacoesDe = (sinal: string) => banco.listar().filter(a => a.sinal === sinal);
 /** Abre a animação embaixo do nome do sinal, ou fecha. Não cria arquivo: redesenha os pontos guardados. */
 function verSinal(sinal: string | null, vez = 0) {
@@ -412,8 +482,6 @@ function verSinal(sinal: string | null, vez = 0) {
 }
 botao('btOutraVista').onclick = () => { if (visto) verSinal(visto.sinal, (visto.vez + 1) % gravacoesDe(visto.sinal).length); };
 
-/** Para achar "maçã" digitando "maca". */
-const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const avisarLista = (t: string, erro = false) => { el('stLista').textContent = t; el('stLista').classList.toggle('erro', erro); };
 /** Mostra só os sinais que têm o texto pesquisado. */
 function filtrarLista() {
@@ -470,9 +538,8 @@ function atualizarLista() {
   el('cartaoEnviar').hidden = pagina === 'inicio' || pagina === 'palavras' || pagina === 'sinais' || pagina === 'banco' || banco.listar().length <= aoAbrir;
   filtrarLista();
 
-  const atual = alvo.value;
-  alvo.replaceChildren(...nomes.map(n => new Option(n, n)));
-  if (nomes.includes(atual)) alvo.value = atual;
+  if (!nomes.includes(alvo)) alvo = nomes[0] ?? '';
+  el('alvo').textContent = alvo;
   botao('btExp').disabled = !nomes.length;
   avisar('stBaixar', '');
   avisar('stArquivo', '');
@@ -532,6 +599,7 @@ function abrirPagina() {
   }
   if (nova !== pagina) {
     if (recem) { recem = null; pronto.close(); }
+    if (procura) { procura.responder(null); procura = null; janelaProcurar.close(); }
     if (fluxo) desligar();
     esperarEscolha(null);
     dizer('');
@@ -767,7 +835,7 @@ const DICAS = {
 } as const;
 
 botao('btTent').onclick = async () => {
-  const sinal = alvo.value;
+  const sinal = alvo;
   el('res').hidden = true;
   if (!await comCamera()) return;
   const q = await capturar();
@@ -820,7 +888,7 @@ function animar(c: HTMLCanvasElement, quadros: Quadro[]) {
 function animarModelo() {
   cancelAnimationFrame(animacao);
   ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
-  const praticar = banco.listar().find(a => a.sinal === alvo.value)?.quadros;
+  const praticar = banco.listar().find(a => a.sinal === alvo)?.quadros;
   if (el('app').hidden) return;
   if (recem) { animar(el<HTMLCanvasElement>('recem'), recem); return; }
   if (!el('pL').hidden) { if (visto) animar(el<HTMLCanvasElement>('visto'), gravacoesDe(visto.sinal)[visto.vez].quadros); }
@@ -829,7 +897,14 @@ function animarModelo() {
   else if (!el('pV').hidden && trechos[noTrecho]) animar(el<HTMLCanvasElement>('trecho'), trechos[noTrecho].quadros);
 }
 
-alvo.onchange = () => { el('res').hidden = true; animarModelo(); };
+botao('btAlvo').onclick = async () => {
+  const s = await procurar('Qual sinal praticar?', banco.listar().map(a => a.sinal), botao('btAlvo'), false);
+  if (!s) return;
+  alvo = s;
+  el('alvo').textContent = s;
+  el('res').hidden = true;
+  animarModelo();
+};
 campo('rigor').oninput = () => { el('rigorV').textContent = campo('rigor').value; };
 campo('soPontos').onchange = () => { video.style.opacity = campo('soPontos').checked ? '0' : '1'; };
 
@@ -875,24 +950,14 @@ function mostrarPalpite(m: typeof misterio) {
   misterio = m;
   el('comecoA').hidden = !!m;
   el('palpite').hidden = !m;
-  abrirOutro(false);
   if (!m) return;
   const [um, dois] = m.palpites;
   el('palpite1').textContent = um;
   botao('btSegundo').hidden = !dois;
   botao('btSegundo').textContent = `Era ${dois}`;
-  const nomes = new Set(fonte === 'treinados' ? vinte!.sinais : [...banco.listar().map(a => a.sinal), ...TEMAS.flatMap(t => t.palavras)]);
-  el<HTMLSelectElement>('qual').replaceChildren(new Option('Escolha', ''),
-    ...[...nomes].filter(n => !m.palpites.includes(n)).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(n => new Option(n, n)));
-  botao('btQual').disabled = true;
   el('palpite').scrollIntoView({ block: 'nearest' });
   el('palpite1').focus({ preventScroll: true });
 }
-function abrirOutro(sim: boolean) {
-  el('outro').hidden = !sim;
-  botao('btOutro').setAttribute('aria-expanded', String(sim));
-}
-
 botao('btAdiv').onclick = async () => {
   avisarA('');
   if (!await comCamera()) return;
@@ -910,12 +975,14 @@ async function responder(sinal: string) {
   if (!misterio) return;
   const { quadros, palpites } = misterio;
   misterio = null;
-  placar[fonte][1]++;
+  // Sinal que eu não tinha como saber não conta como erro.
+  const sabia = (fonte === 'treinados' ? vinte!.sinais : banco.listar().map(a => a.sinal)).includes(sinal);
+  if (sabia) placar[fonte][1]++;
   if (sinal === palpites[0]) placar[fonte][0]++;
   let erro = false;
   try { await banco.guardar(novaAmostra(sinal, quadros, 'camera')); } catch { erro = true; }
   atualizarLista();
-  voltarAoComeco(erro ? 'Não consegui guardar. O espaço do navegador pode estar cheio.' : `Guardei como "${sinal}". Vamos outro?`, erro);
+  voltarAoComeco(erro ? 'Não consegui guardar. O espaço do navegador pode estar cheio.' : `Guardei como "${sinal}".${sabia ? '' : ' Eu ainda não conhecia esse sinal, então não contou.'} Vamos outro?`, erro);
 }
 function voltarAoComeco(t: string, erro = false) {
   mostrarPalpite(null);
@@ -925,9 +992,10 @@ function voltarAoComeco(t: string, erro = false) {
 }
 botao('btSim').onclick = () => misterio && responder(misterio.palpites[0]);
 botao('btSegundo').onclick = () => misterio && responder(misterio.palpites[1]);
-botao('btOutro').onclick = () => { const abrir = el('outro').hidden === true; abrirOutro(abrir); if (abrir) el('qual').focus(); };
-el<HTMLSelectElement>('qual').onchange = () => { botao('btQual').disabled = !el<HTMLSelectElement>('qual').value; };
-botao('btQual').onclick = () => responder(el<HTMLSelectElement>('qual').value);
+botao('btOutro').onclick = async () => {
+  const s = await procurar('Qual era o sinal?', nomesConhecidos(), botao('btOutro'), true);
+  if (s) await responder(s);
+};
 botao('btNada').onclick = () => voltarAoComeco('Não guardei essa, e ela não contou.');
 
 // Achar em vídeo ------------------------------------------------------------
@@ -976,7 +1044,6 @@ function mostrarTrecho(k: number) {
   const a = trechos[k];
   el('comecoV').hidden = !!a;
   el('achado').hidden = !a;
-  abrirOutroV(false);
   if (a) {
     el('passoV').textContent = `Achado ${k + 1} de ${trechos.length}, no segundo ${a.segundo}`;
     el('nomeV').textContent = `É "${a.sinal}"?`;
@@ -989,28 +1056,25 @@ function mostrarTrecho(k: number) {
   }
   animarModelo();
 }
-function abrirOutroV(sim: boolean) {
-  el('outroV').hidden = !sim;
-  campo('qualV').value = '';
-  botao('btOutroV').setAttribute('aria-expanded', String(sim));
-}
 async function guardarTrecho(sinal: string) {
   const a = trechos[noTrecho];
   if (!a) return;
-  botao('btSimV').disabled = botao('btQualV').disabled = true;
+  botao('btSimV').disabled = true;
   try {
     await banco.guardar(novaAmostra(sinal, a.quadros, 'video'));
     guardadosV++;
     atualizarLista();
     mostrarTrecho(noTrecho + 1);
   } catch { el('passoV').textContent = 'Não consegui guardar. O espaço do navegador pode estar cheio.'; }
-  botao('btSimV').disabled = botao('btQualV').disabled = false;
+  botao('btSimV').disabled = false;
 }
 botao('btSimV').onclick = () => guardarTrecho(trechos[noTrecho].sinal);
 botao('btNaoV').onclick = () => mostrarTrecho(noTrecho + 1);
 botao('btFimV').onclick = () => mostrarTrecho(trechos.length);
-botao('btOutroV').onclick = () => { const abrir = el('outroV').hidden === true; abrirOutroV(abrir); if (abrir) campo('qualV').focus(); };
-botao('btQualV').onclick = () => { const s = campo('qualV').value.trim().toLowerCase(); if (s) void guardarTrecho(s); else campo('qualV').focus(); };
+botao('btOutroV').onclick = async () => {
+  const s = await procurar('Qual é o sinal?', nomesConhecidos(), botao('btOutroV'), true);
+  if (s) await guardarTrecho(s);
+};
 
 // Anexar mapas de marcação ---------------------------------------------------
 

@@ -101,19 +101,34 @@ fieldset .mut{margin:0 0 8px}
 .em-sessao #app{display:block;max-width:640px;padding-top:12px}
 .em-sessao .palco{width:min(100%,calc(56svh*var(--formato,4/3)))}
 #pronto{width:min(92vw,440px);max-height:92vh;overflow:auto;padding:20px;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 24px 70px #0008;text-align:center}
-#pronto::backdrop{background:#17242b99}
 #pronto h2{margin:0;color:var(--ok);font-size:22px}
 #pronto p{margin:8px 0 14px}
 #nomePronto{font-size:min(10vw,42px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
 #nomePronto::first-letter{text-transform:uppercase}
 #pronto #quantasPronto{margin:12px 0}
+#procurar{width:min(94vw,520px);max-height:calc(var(--sobra,100vh) - 20px);margin:10px auto auto;padding:16px;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 24px 70px #0008}
+#procurar[open]{display:flex;flex-direction:column}
+#pronto::backdrop,#procurar::backdrop{background:#17242b99}
+#procurar>*{flex:none}
+.alto{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.alto h2{margin:0}
+#digitado{width:100%;margin-top:6px}
+#stProcurar{margin:8px 0;color:var(--mut);font-size:15px}
+#achados{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#achados li{padding:0}
+#achados button{width:100%;min-height:50px;padding:10px 8px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;font-size:18px;overflow-wrap:anywhere}
+#achados button:hover{background:#e6f1ef}
+#achados button:focus-visible{outline-offset:-4px;box-shadow:none}
+.escolhido{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.escolhido b{font-size:26px;line-height:1.15;overflow-wrap:anywhere}
+.escolhido b::first-letter{text-transform:uppercase}
+.escolhido button{flex:none}
 footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #palpite1{font-size:min(12vw,56px);font-weight:800;line-height:1.1;margin:0 0 12px;overflow-wrap:anywhere}
 #palpite1::first-letter{text-transform:uppercase}
 #palpite1:focus{outline:none;box-shadow:none}
 .respostas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 16px}
 #trecho{margin-bottom:12px}
-#outro,#outroV{margin-bottom:16px}
 #stAdiv{font-weight:600;margin:12px 0 0}
 #stAdiv:empty{margin:0}
 #stAdiv.erro{color:var(--bad)}
