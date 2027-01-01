@@ -16,6 +16,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
 - `src/desenho.ts`: esqueleto no canvas.
 - `teste.html`, `src/teste.ts` e `src/contagem.ts`: teste guiado que compara o rastreador atual com o novo (`@mediapipe/tasks-vision`) nas mesmas imagens, com a câmera em duas alturas. Não guarda nem envia nada. O modelo novo é baixado e conferido por `scripts/copiar-mediapipe.mjs`.
+- `src/temas.ts`: palavras das sessões de gravação. Só a palavra em português, nunca a descrição do sinal.
 - `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta.
 
 Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.

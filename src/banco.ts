@@ -32,6 +32,11 @@ export async function guardar(a: Amostra): Promise<void> {
   itens.push(a);
 }
 
+export async function apagar(ids: readonly string[]): Promise<void> {
+  for (const id of ids) await executar('readwrite', s => s.delete(id));
+  itens = itens.filter(a => !ids.includes(a.id));
+}
+
 export async function apagarSinal(sinal: string): Promise<void> {
   for (const a of itens.filter(x => x.sinal === sinal)) await executar('readwrite', s => s.delete(a.id));
   itens = itens.filter(a => a.sinal !== sinal);

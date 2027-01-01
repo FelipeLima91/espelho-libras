@@ -25,9 +25,10 @@ No plano gratuito do GitHub, o Pages só funciona com o repositório público. S
 
 Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authentication > Users.
 
-1. **Gravar modelo:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
-2. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
-3. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
+1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco.
+2. **Gravar:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
+3. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
+4. **Exportar JSON:** leva as gravações para outro computador ou para treinar um modelo.
 
 ## Comandos
 

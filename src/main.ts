@@ -4,6 +4,7 @@ import { avaliar, lerQuadro, normalizar, perdeuMaos, type Amostra, type Avaliaca
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar } from './rastreador';
+import { REPETICOES, TEMAS } from './temas';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const botao = (id: string) => el<HTMLButtonElement>(id);
@@ -28,6 +29,8 @@ let rodando = false;
 let ocupado = false; // contagem, gravação ou extração em andamento
 let gravacao: QuadroBruto[] | null = null;
 let animacao = 0;
+/** O que a pessoa pediu durante a sessão. */
+let pedido: 'refazer' | 'pular' | 'parar' | null = null;
 /** Gravação em que as mãos sumiram: só é guardada se a pessoa quiser. */
 let pendente: { sinal: string; quadros: Quadro[]; origem: Amostra['origem'] } | null = null;
 
@@ -48,6 +51,7 @@ function atualizarBotoes() {
   botao('btGrav').disabled = !livre;
   botao('btDeNovo').disabled = pendente?.origem === 'camera' ? !livre : ocupado;
   botao('btMesmoAssim').disabled = ocupado;
+  botao('btSessao').disabled = ocupado || !palavrasMarcadas().length;
   botao('btTent').disabled = !livre || !banco.listar().length;
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
   botao('btCam').textContent = fluxo ? 'Desligar câmera' : 'Ligar câmera';
@@ -92,8 +96,11 @@ function desligar() {
   atualizarBotoes();
 }
 
-botao('btCam').onclick = async () => {
-  if (fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); return; }
+botao('btCam').onclick = () => {
+  if (fluxo) { desligar(); sobrepor('Câmera desligada'); dizer(''); } else void ligar();
+};
+
+async function ligar(): Promise<void> {
   ocupar(true);
   try {
     if (!navigator.mediaDevices) throw new Error('A câmera só funciona em localhost ou HTTPS.');
@@ -112,7 +119,7 @@ botao('btCam').onclick = async () => {
     dizer(nome === 'NotAllowedError' ? 'A câmera foi bloqueada. Libere o acesso no navegador.' : nome === 'NotFoundError' ? 'Nenhuma câmera encontrada.' : msgErro(e), true);
   }
   ocupar(false);
-};
+}
 
 /** Contagem visual e gravação dos pontos da câmera. */
 async function capturar(): Promise<Quadro[] | null> {
@@ -120,17 +127,23 @@ async function capturar(): Promise<Quadro[] | null> {
   ocupar(true);
   el('palco').scrollIntoView({ block: 'start' });
   for (const n of CONTAGEM) { sobrepor(String(n), true); await espera(800); }
+  const q = await gravar();
+  ocupar(false);
+  return normalizar(q);
+}
+
+/** Grava os pontos por alguns segundos. Para antes se a pessoa pedir algo na sessão. */
+async function gravar(): Promise<QuadroBruto[]> {
   sobrepor('');
   el('palco').classList.add('gravando');
   gravacao = [];
   const t0 = performance.now(), total = DURACAO_S * 1000;
-  for (let t = 0; t < total && rodando; t = performance.now() - t0) { progresso(100 * t / total); await espera(40); }
+  for (let t = 0; t < total && rodando && !pedido; t = performance.now() - t0) { progresso(100 * t / total); await espera(40); }
   const q = gravacao;
   gravacao = null;
   el('palco').classList.remove('gravando');
   progresso(0);
-  ocupar(false);
-  return normalizar(q);
+  return q;
 }
 
 // Gravar modelo --------------------------------------------------------------
@@ -174,9 +187,12 @@ botao('btMesmoAssim').onclick = async () => {
   campo('nome').focus();
 };
 
+const novaAmostra = (sinal: string, quadros: Quadro[], origem: Amostra['origem']): Amostra =>
+  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros });
+
 async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem']) {
   try {
-    await banco.guardar({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros });
+    await banco.guardar(novaAmostra(sinal, quadros, origem));
     dizer(`"${sinal}" guardado: ${quadros.length} quadros, ${Math.round(JSON.stringify(quadros).length / 1024)} KB. Nenhum vídeo foi salvo.`);
   } catch { dizer('Não consegui guardar. O espaço do navegador pode estar cheio.', true); }
   atualizarLista();
@@ -253,6 +269,7 @@ function atualizarLista() {
   alvo.replaceChildren(...nomes.map(n => new Option(n, n)));
   if (nomes.includes(atual)) alvo.value = atual;
   botao('btExp').disabled = !nomes.length;
+  mostrarPalavras();
   atualizarBotoes();
   animarModelo();
 }
@@ -277,7 +294,7 @@ campo('imp').onchange = async () => {
 
 // Login e envio --------------------------------------------------------------
 
-function avisar(id: 'stConta' | 'stEnvio', t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
+function avisar(id: 'stConta' | 'stEnvio' | 'stSessao', t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
 
 /** Mostra o app se há conta aberta; senão, a tela de login. O banco é protegido pelas regras dele, não por esta tela. */
 async function escolherTela() {
@@ -291,7 +308,7 @@ async function escolherTela() {
 }
 
 /** Trava o botão durante a ação e mostra o erro, se houver. */
-async function comBotao(id: string, aviso: 'stConta' | 'stEnvio', acao: () => Promise<void>) {
+async function comBotao(id: string, aviso: 'stConta' | 'stEnvio' | 'stSessao', acao: () => Promise<void>) {
   botao(id).disabled = true;
   try { await acao(); } catch (e) { avisar(aviso, msgErro(e), true); }
   botao(id).disabled = false;
@@ -313,12 +330,138 @@ botao('btSair').onclick = async () => {
   await comBotao('btSair', 'stEnvio', async () => { await nuvem.sair(); await escolherTela(); avisar('stConta', 'Você saiu.'); campo('email').focus(); });
   atualizarBotoes();
 };
-botao('btEnviar').onclick = () => comBotao('btEnviar', 'stEnvio', async () => {
-  if (!banco.listar().length) { avisar('stEnvio', 'Nenhuma gravação neste aparelho ainda.'); return; }
-  avisar('stEnvio', 'Enviando.');
-  const n = await nuvem.enviar(banco.listar(), pct => avisar('stEnvio', `Enviando: ${Math.round(pct)}%`));
-  avisar('stEnvio', n ? `Pronto. Gravações enviadas: ${n}.` : 'Tudo já estava no banco.');
+const enviarTudo = (id: string, st: 'stEnvio' | 'stSessao') => comBotao(id, st, async () => {
+  if (!banco.listar().length) { avisar(st, 'Nenhuma gravação neste aparelho ainda.'); return; }
+  avisar(st, 'Enviando.');
+  const n = await nuvem.enviar(banco.listar(), pct => avisar(st, `Enviando: ${Math.round(pct)}%`));
+  avisar(st, n ? `Pronto. Gravações enviadas: ${n}.` : 'Tudo já estava no banco.');
 });
+botao('btEnviar').onclick = () => enviarTudo('btEnviar', 'stEnvio');
+botao('btEnviarSessao').onclick = () => enviarTudo('btEnviarSessao', 'stSessao');
+
+// Sessão ---------------------------------------------------------------------
+
+/** Tempo para ler a palavra nova e para voltar à posição entre as repetições. */
+const LER_S = 4, VOLTAR_S = 2;
+/** Falhas seguidas da câmera até passar para a próxima palavra. */
+const FALHAS_MAX = 2;
+
+const temaAtual = () => TEMAS[Number(document.querySelector<HTMLInputElement>('input[name=tema]:checked')?.value ?? 0)];
+function palavrasMarcadas(): string[] { return [...document.querySelectorAll<HTMLInputElement>('#palavras input:checked')].map(i => i.value); }
+
+/** Lista as palavras do tema. As que já têm gravações suficientes vêm desmarcadas. */
+function mostrarPalavras() {
+  el('palavras').replaceChildren(...temaAtual().palavras.map(p => {
+    const l = document.createElement('label'), i = document.createElement('input');
+    const n = banco.listar().filter(a => a.sinal === p).length;
+    i.type = 'checkbox';
+    i.value = p;
+    i.checked = n < REPETICOES;
+    i.onchange = atualizarBotoes;
+    l.append(i, n ? `${p} (${n} ${n > 1 ? 'gravadas' : 'gravada'})` : p);
+    return l;
+  }));
+}
+el('temas').replaceChildren(...TEMAS.map((t, k) => {
+  const l = document.createElement('label'), i = document.createElement('input');
+  i.type = 'radio';
+  i.name = 'tema';
+  i.value = String(k);
+  i.checked = !k;
+  i.onchange = () => { mostrarPalavras(); atualizarBotoes(); };
+  l.append(i, t.nome);
+  return l;
+}));
+
+/** Contagem que para assim que a pessoa pede algo ou a câmera desliga. */
+async function contarSessao(segundos: number) {
+  for (let n = segundos; n > 0 && rodando && !pedido; n--) {
+    sobrepor(String(n), true);
+    for (let k = 0; k < 10 && !pedido; k++) await espera(100);
+  }
+}
+const naPlaca = (t: string) => { el('avisoSessao').textContent = t; };
+
+/** Grava uma palavra. Devolve quantas repetições ficaram guardadas. */
+async function gravarPalavra(palavra: string): Promise<number> {
+  let ids: string[] = [], falhas = 0, segundos = LER_S;
+  naPlaca('Prepare o sinal');
+  while (ids.length < REPETICOES && falhas < FALHAS_MAX && rodando) {
+    await contarSessao(segundos);
+    if (!pedido && rodando) {
+      naPlaca(`Faça o sinal: ${ids.length + 1} de ${REPETICOES}`);
+      const q = normalizar(await gravar());
+      if (!pedido && rodando) {
+        if (!q || perdeuMaos(q)) { falhas++; naPlaca('Não vi bem suas mãos. Vamos repetir.'); }
+        else {
+          const a = novaAmostra(palavra, q, 'camera');
+          await banco.guardar(a);
+          ids.push(a.id);
+          falhas = 0;
+          naPlaca(`✓ Guardado: ${ids.length} de ${REPETICOES}`);
+        }
+      }
+    }
+    segundos = VOLTAR_S;
+    if (pedido === 'refazer') {
+      await banco.apagar(ids);
+      ids = [];
+      falhas = 0;
+      segundos = LER_S;
+      pedido = null;
+      naPlaca('Apaguei. Prepare o sinal de novo.');
+    } else if (pedido) break;
+  }
+  return ids.length;
+}
+
+botao('btSessao').onclick = async () => {
+  const palavras = palavrasMarcadas();
+  esperarEscolha(null);
+  if (!fluxo) await ligar();
+  if (!fluxo) return;
+  ocupar(true);
+  pedido = null;
+  // Evita que a tela apague com a pessoa longe do celular. Nem todo navegador tem.
+  const tela = await navigator.wakeLock?.request('screen').catch(() => null);
+  document.body.classList.add('em-sessao');
+  el('placa').hidden = el('controles').hidden = false;
+  scrollTo(0, 0);
+  botao('btParar').focus({ preventScroll: true });
+  const faltaram: string[] = [];
+  let guardadas = 0, erro = '';
+  try {
+    for (const [k, palavra] of palavras.entries()) {
+      el('passoSessao').textContent = `Palavra ${k + 1} de ${palavras.length}`;
+      el('palavra').textContent = palavra;
+      const n = await gravarPalavra(palavra);
+      guardadas += n;
+      if (n < REPETICOES) faltaram.push(palavra);
+      if (pedido === 'parar' || !rodando) { faltaram.push(...palavras.slice(k + 1)); break; }
+      pedido = null;
+    }
+  } catch { erro = 'Não consegui guardar. O espaço do navegador pode estar cheio.'; }
+  const caiu = !rodando;
+  pedido = null;
+  void tela?.release();
+  document.body.classList.remove('em-sessao');
+  el('placa').hidden = el('controles').hidden = true;
+  desligar();
+  sobrepor('Câmera desligada');
+  dizer('');
+  ocupar(false);
+  atualizarLista();
+  avisar('stSessao', '');
+  el('fimSessao').hidden = false;
+  el('tituloFim').textContent = erro || (caiu ? 'A câmera parou no meio' : faltaram.length ? 'Sessão encerrada' : 'Sessão completa');
+  el('textoFim').textContent = `Gravações guardadas neste aparelho: ${guardadas}.${faltaram.length ? ` Faltou completar: ${faltaram.join(', ')}.` : ''}`;
+  botao('btEnviarSessao').disabled = !banco.listar().length;
+  el('fimSessao').scrollIntoView({ block: 'start' });
+  el('fimSessao').focus({ preventScroll: true });
+};
+botao('btRefazer').onclick = () => { pedido = 'refazer'; };
+botao('btPular').onclick = () => { pedido = 'pular'; };
+botao('btParar').onclick = () => { pedido = 'parar'; };
 
 // Praticar -------------------------------------------------------------------
 
@@ -390,8 +533,9 @@ campo('soPontos').onchange = () => { video.style.opacity = campo('soPontos').che
 
 // Abas -----------------------------------------------------------------------
 
-function trocarAba(k: 'G' | 'P') {
-  for (const i of ['G', 'P'] as const) {
+const ABAS = ['S', 'G', 'P'] as const;
+function trocarAba(k: typeof ABAS[number]) {
+  for (const i of ABAS) {
     const ativa = i === k;
     el(`t${i}`).setAttribute('aria-selected', String(ativa));
     el(`t${i}`).tabIndex = ativa ? 0 : -1;
@@ -399,11 +543,11 @@ function trocarAba(k: 'G' | 'P') {
   }
   animarModelo();
 }
-el('tG').onclick = () => trocarAba('G');
-el('tP').onclick = () => trocarAba('P');
+for (const k of ABAS) el(`t${k}`).onclick = () => trocarAba(k);
 document.querySelector<HTMLElement>('[role=tablist]')!.onkeydown = e => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const k = el('pG').hidden ? 'G' : 'P';
+  const atual = ABAS.findIndex(a => !el(`p${a}`).hidden), passo = e.key === 'ArrowRight' ? 1 : -1;
+  const k = ABAS[(atual + passo + ABAS.length) % ABAS.length];
   trocarAba(k);
   el(`t${k}`).focus();
 };

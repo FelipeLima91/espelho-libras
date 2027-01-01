@@ -21,6 +21,11 @@
 <main id="app" hidden>
 <div class="conta"><span>Conta: <b id="quem"></b></span><button id="btSair">Sair</button></div>
 <section aria-label="Câmera">
+  <div id="placa" hidden>
+    <p id="passoSessao"></p>
+    <p id="palavra"></p>
+    <p id="avisoSessao" role="status"></p>
+  </div>
   <div class="palco" id="palco">
     <video id="video" playsinline muted></video><canvas id="tela"></canvas>
     <div id="sobre">Ligue a câmera ou abra um vídeo</div><div id="barra"></div>
@@ -31,6 +36,7 @@
     <input type="file" id="arq" accept="video/*" hidden>
     <label><input type="checkbox" id="soPontos"> Mostrar só os pontos</label>
   </div>
+  <div id="controles" hidden><button id="btRefazer">Errei, refazer palavra</button><button id="btPular">Pular palavra</button><button id="btParar">Parar</button></div>
   <p id="status" role="status"></p>
   <div class="lin" id="perda" role="group" aria-label="Gravação com falha" hidden>
     <button class="p" id="btDeNovo">Gravar de novo</button>
@@ -39,10 +45,26 @@
 </section>
 <section aria-label="Atividade">
   <div role="tablist" aria-label="Modo">
-    <button role="tab" id="tG" aria-controls="pG" aria-selected="true">Gravar modelo</button>
+    <button role="tab" id="tS" aria-controls="pS" aria-selected="true">Sessão</button>
+    <button role="tab" id="tG" aria-controls="pG" aria-selected="false" tabindex="-1">Gravar</button>
     <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1">Praticar</button>
   </div>
-  <div id="pG" role="tabpanel" aria-labelledby="tG">
+  <div id="pS" role="tabpanel" aria-labelledby="tS">
+    <div class="card" id="fimSessao" tabindex="-1" hidden>
+      <h2 id="tituloFim"></h2>
+      <p id="textoFim"></p>
+      <button class="p largo" id="btEnviarSessao">Enviar ao banco</button>
+      <p id="stSessao" role="status"></p>
+    </div>
+    <div class="card">
+      <h2>Gravar várias palavras seguidas</h2>
+      <p>O app mostra a palavra, você faz o sinal 3 vezes e ele guarda sozinho.</p>
+      <fieldset class="temas"><legend>Tema</legend><div id="temas"></div></fieldset>
+      <fieldset class="palavras"><legend>Palavras</legend><p class="mut">Desmarque as que você não conhece.</p><div id="palavras"></div></fieldset>
+      <button class="p largo" id="btSessao">Começar</button>
+    </div>
+  </div>
+  <div id="pG" role="tabpanel" aria-labelledby="tG" hidden>
     <div class="card">
       <label for="nome">Nome do sinal</label>
       <div class="lin"><input type="text" id="nome" autocomplete="off" placeholder="Ex.: casa"><button class="p" id="btGrav" disabled>Gravar</button></div>

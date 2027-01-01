@@ -48,3 +48,25 @@ li button{min-height:44px;padding:4px 12px}
 input[type=range]{width:100%;accent-color:var(--ac);height:32px}
 .login{display:block;max-width:460px}
 .conta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+.largo{display:block;width:100%;min-height:58px;font-size:19px;margin-top:16px}
+fieldset{border:0;padding:0;margin:16px 0 0}
+legend{font-weight:600;padding:0;margin-bottom:8px}
+fieldset .mut{margin:0 0 8px}
+#temas,#palavras{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#temas label,#palavras label{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+#temas label:has(:checked){border:2px solid var(--ac);background:#e6f1ef}
+#temas input,#palavras input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ac)}
+#fimSessao:focus{outline:none;box-shadow:none}
+#stSessao{font-weight:600;margin:12px 0 0}
+#stSessao.erro{color:var(--bad)}
+#placa{text-align:center;margin-bottom:10px}
+#placa p{margin:0}
+#passoSessao{font-weight:600;color:var(--mut)}
+#palavra{font-size:min(13vw,72px);font-weight:800;line-height:1.1}
+#palavra::first-letter{text-transform:uppercase}
+#avisoSessao{font-size:22px;font-weight:700;min-height:33px}
+#controles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+#controles button:first-child{grid-column:1/-1}
+.em-sessao header,.em-sessao .conta,.em-sessao [aria-label=Atividade],.em-sessao #palco~.lin,.em-sessao #status{display:none}
+.em-sessao main{display:block;max-width:640px;padding-top:12px}
+.em-sessao .palco{width:min(100%,calc(56svh*var(--formato,4/3)))}
