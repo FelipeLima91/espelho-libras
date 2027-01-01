@@ -4,33 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Teste dos rastreadores - Espelho de Sinais</title>
+<title>Teste da câmera | Espelho de Sinais</title>
 </head>
 <body>
-<header><h1>Teste dos rastreadores</h1><p>Compara qual dos dois vê melhor as mãos. Nada é guardado nem enviado.</p></header>
-<main class="teste">
-<section aria-label="Câmera">
-  <div class="duplo">
-    <figure><figcaption>Atual</figcaption><canvas id="cAtual" width="480" height="360" role="img" aria-label="Câmera com os pontos do rastreador atual"></canvas></figure>
-    <figure><figcaption>Novo</figcaption><canvas id="cNovo" width="480" height="360" role="img" aria-label="Câmera com os pontos do rastreador novo"></canvas></figure>
+<main class="passos">
+
+<section id="inicio" aria-labelledby="tInicio">
+  <h1 id="tInicio" tabindex="-1">O app consegue ver suas mãos?</h1>
+  <p class="intro">Faça o mesmo sinal com o celular em duas alturas. No fim, você vê o que funcionou melhor.</p>
+  <form id="fInicio">
+    <label for="sinal">Qual sinal você vai fazer?</label>
+    <input type="text" id="sinal" autocomplete="off" autocapitalize="none" placeholder="Ex.: trabalho" required>
+    <fieldset>
+      <legend>Ele usa quantas mãos?</legend>
+      <div class="escolha">
+        <label><input type="radio" name="maos" value="1"><span>Uma</span></label>
+        <label><input type="radio" name="maos" value="2" checked><span>Duas</span></label>
+      </div>
+    </fieldset>
+    <button class="p grande" id="btComecar">Começar</button>
+  </form>
+  <p id="aviso" role="status"></p>
+  <p class="mut">Leva cerca de 1 minuto. Nada é guardado nem enviado.</p>
+</section>
+
+<section id="fazer" aria-labelledby="tFazer" hidden>
+  <div class="explica">
+    <div>
+      <p class="etapa" id="etapa"></p>
+      <h1 id="tFazer" tabindex="-1"></h1>
+      <p id="como"></p>
+    </div>
+    <svg id="desenho" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="88" cy="34" r="13"/><path d="M88 50v44M88 62l-22 6M88 94l-9 22M88 94l9 22"/>
+      <g id="celular"><path class="visao" d="M4 0L52 -22V22Z"/><rect x="-5" y="-13" width="10" height="26" rx="3"/></g>
+    </svg>
   </div>
-  <video id="video" playsinline muted hidden></video>
-  <p id="contagem" aria-hidden="true"></p>
-  <fieldset><legend>Quantas mãos o sinal usa?</legend>
-    <label><input type="radio" name="maos" value="1"> Uma</label>
-    <label><input type="radio" name="maos" value="2" checked> Duas</label>
-  </fieldset>
-  <div class="lin"><button class="p" id="btCam">Ligar câmera</button><button class="p" id="btTestar" disabled>Testar por 5 segundos</button></div>
-  <p id="status" role="status"></p>
+  <div id="faixa" role="status"></div>
+  <div class="visor" id="visor">
+    <video id="video" playsinline muted></video>
+    <div id="numero" aria-hidden="true"></div>
+    <div id="tempo"></div>
+  </div>
+  <button class="p grande" id="btFazer">Estou pronto</button>
+  <button class="grande" id="btParar">Cancelar</button>
 </section>
-<section class="card" aria-labelledby="tRes">
-  <h2 id="tRes">Resultados</h2>
-  <p class="mut">Comece com as mãos já na posição. Repita o sinal até o tempo acabar.</p>
-  <table>
-    <thead><tr><th scope="col">Teste</th><th scope="col">Rastreador</th><th scope="col">Viu todas as mãos</th><th scope="col">Viu só parte</th><th scope="col">Tempo por quadro</th></tr></thead>
-    <tbody id="res"><tr><td colspan="5">Nenhum teste ainda.</td></tr></tbody>
-  </table>
+
+<section id="fim" aria-labelledby="tFim" hidden>
+  <p class="etapa" id="resumoSinal"></p>
+  <h1 id="tFim" tabindex="-1"></h1>
+  <p class="intro" id="explicacao"></p>
+  <h2>Em quanto do tempo o app viu suas mãos</h2>
+  <div id="barras"></div>
+  <button class="p grande" id="btCopiar">Copiar resultado</button>
+  <button class="grande" id="btDeNovo">Testar outra vez</button>
+  <p id="copiado" role="status"></p>
 </section>
+
 </main>
 <script type="module" src="/src/teste.ts"></script>
 </body>

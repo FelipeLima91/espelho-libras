@@ -1,0 +1,44 @@
+.passos{display:block;max-width:520px;padding:20px 16px 32px}
+.passos h1{font-size:30px;line-height:1.15;margin:0 0 10px}
+.passos h1:focus{outline:none;box-shadow:none}
+.passos h2{font-size:18px;margin:28px 0 12px}
+.intro{font-size:19px;margin:0 0 24px}
+#fInicio{display:grid;gap:8px}
+#fInicio input[type=text]{width:100%;min-height:56px;font-size:19px}
+fieldset{border:0;padding:0;margin:16px 0 24px}
+legend{font-weight:600;padding:0;margin-bottom:8px}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.escolha label{position:relative}
+.escolha input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.escolha span{display:grid;place-items:center;min-height:60px;border:2px solid var(--ac);border-radius:12px;background:#fff;color:var(--ac);font-size:19px}
+.escolha input:checked+span{background:var(--ac);color:#fff}
+.escolha input:checked+span::before{content:"✓";position:absolute;left:18px}
+.escolha input:focus-visible+span{outline:4px solid var(--ac2);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.grande{display:block;width:100%;min-height:60px;font-size:20px;border-radius:14px;margin-top:12px}
+#aviso,#copiado{font-weight:600;min-height:26px}
+#aviso.erro{color:var(--bad)}
+.etapa{margin:0 0 4px;font-weight:700;color:var(--ac)}
+.explica{display:grid;grid-template-columns:1fr 104px;gap:12px;align-items:center;margin-bottom:12px}
+.explica h1{font-size:25px;margin-bottom:6px}
+.explica p{margin:0}
+#desenho{width:104px;height:104px;background:#fff;border:1px solid var(--line);border-radius:14px}
+#desenho circle,#desenho path{fill:none;stroke:var(--mut);stroke-width:5;stroke-linecap:round}
+#desenho rect{fill:var(--ac)}
+#desenho .visao{fill:var(--ac2);fill-opacity:.45;stroke:none}
+.visor{position:relative;overflow:hidden;background:#0f191e;border-radius:16px;aspect-ratio:var(--formato,3/4);width:min(100%,calc(50svh*var(--formato,.75)));margin:auto}
+.visor video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1);display:block}
+#numero{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:min(52vw,260px);font-weight:800;line-height:1;text-shadow:0 0 24px #000,0 0 6px #000}
+#faixa{padding:14px 12px;margin-bottom:10px;border-radius:14px;background:var(--ink);color:#fff;font-size:30px;font-weight:750;line-height:1.15;text-align:center}
+#faixa:empty{display:none}
+#tempo{position:absolute;left:0;bottom:0;height:22px;width:0;background:var(--ac);z-index:1}
+.rodando .explica,.rodando #btFazer{display:none}
+.rodando .visor{width:min(100%,calc(70svh*var(--formato,.75)))}
+.valendo .visor::after{content:"";position:absolute;inset:0;border:10px solid var(--ac2);border-radius:16px}
+.valendo #faixa{background:var(--ac2);color:var(--ink)}
+.grupo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.grupo h3{margin:0 0 10px;font-size:18px}
+.barra{display:grid;grid-template-columns:100px 1fr 74px;gap:10px;align-items:center;margin-top:8px}
+.barra b{text-align:right;white-space:nowrap}
+.barra .trilho i{background:var(--mut)}
+.barra.melhor .trilho i{background:var(--ok)}
+.barra.melhor span:first-child{font-weight:750}
