@@ -375,12 +375,22 @@ botao('btExp').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+/** O que aconteceu com cada gravação do arquivo, com os nomes. */
+function contarImportacao({ novas, repetidas, recusadas }: banco.Importacao): string {
+  const nomes = (l: string[]) => { const u = [...new Set(l)]; return u.slice(0, 8).join(', ') + (u.length > 8 ? ` e mais ${u.length - 8}` : ''); };
+  return [
+    novas.length ? `Guardei ${novas.length}: ${nomes(novas)}. Toque em Enviar gravações para mandar ao banco.` : 'Nenhuma gravação nova.',
+    repetidas.length ? `Já estavam aqui, com os mesmos pontos: ${nomes(repetidas.map(r => r.sinal === r.como ? r.sinal : `${r.sinal} (igual a ${r.como})`))}.` : '',
+    recusadas.length ? `Não consegui ler ${recusadas.length}: ${nomes(recusadas)}. Os pontos estão incompletos ou em outro formato.` : '',
+    !novas.length && !repetidas.length && !recusadas.length ? 'O arquivo está vazio.' : '',
+  ].filter(Boolean).join(' ');
+}
 botao('btImp').onclick = () => campo('imp').click();
 campo('imp').onchange = async () => {
   const arquivo = campo('imp').files?.[0];
   campo('imp').value = '';
   if (!arquivo) return;
-  try { dizer(`${await banco.importar(await arquivo.text())} gravações importadas.`); }
+  try { const r = await banco.importar(await arquivo.text(), arquivo.name); dizer(contarImportacao(r), r.recusadas.length > 0); }
   catch { dizer('Esse arquivo não é um JSON do Espelho de Sinais.', true); }
   atualizarLista();
   abrirPessoas();
@@ -829,21 +839,27 @@ campo('arqM').onchange = async () => {
   fecharMapas();
   ocupar(true);
   const erros: string[] = [];
-  let doApp = 0;
+  const doApp: banco.Importacao = { novas: [], repetidas: [], recusadas: [] };
+  let houveDoApp = false, recusado: unknown = null;
   for (const [k, a] of arquivos.entries()) {
     avisarM(`Lendo arquivo ${k + 1} de ${arquivos.length}.`);
     await espera(0);
     if (a.size > MAPA_MAX_MB * MB) { erros.push(`${a.name}: passa de ${MAPA_MAX_MB} MB, divida em partes`); continue; }
     try {
       const t = await a.text(), json = abrirJson(t);
-      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t);
+      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') {
+        const r = await banco.importar(t, a.name);
+        houveDoApp = true;
+        doApp.novas.push(...r.novas); doApp.repetidas.push(...r.repetidas); doApp.recusadas.push(...r.recusadas);
+        if (r.recusadas.length) recusado = json;
+      }
       else anexos.push({ nome: a.name, json });
     } catch { erros.push(`${a.name}: não consegui abrir como JSON`); }
   }
-  if (doApp) { atualizarLista(); abrirPessoas(); }
+  if (doApp.novas.length) { atualizarLista(); abrirPessoas(); }
   ocupar(false);
-  const avisos = [doApp ? `Gravações do próprio app importadas: ${doApp}.` : '', erros.length ? `Não deu: ${erros.join('; ')}.` : ''].filter(Boolean).join(' ');
-  if (!anexos.length) { avisarM(avisos || 'Essas gravações do app já estavam neste aparelho.', erros.length > 0); return; }
+  const avisos = [houveDoApp ? contarImportacao(doApp) : '', erros.length ? `Não deu: ${erros.join('; ')}.` : ''].filter(Boolean).join(' ');
+  if (!anexos.length) { avisarM(avisos, erros.length > 0 || !!recusado); if (recusado) mostrarEstrutura(recusado); return; }
   const l = converter();
   if (mapas.length) {
     avisarM(avisos, erros.length > 0);
@@ -853,11 +869,15 @@ campo('arqM').onchange = async () => {
   } else {
     const motivo = porque(l);
     avisarM([avisos, motivo || 'Ainda não conheço esse formato. Copie o texto abaixo e me mande no chat para eu adaptar. Ele mostra só a organização, sem os valores.'].filter(Boolean).join(' '), true);
-    campo('estrutura').value = estrutura(anexos[0].json);
-    el('desconhecido').hidden = false;
+    mostrarEstrutura(anexos[0].json);
     anexos = [];
   }
 };
+
+function mostrarEstrutura(json: unknown) {
+  campo('estrutura').value = estrutura(json);
+  el('desconhecido').hidden = false;
+}
 
 /** O que ficou de fora e por quê. Vazio se nada foi reconhecido nem descartado. */
 function porque(l: Leitura): string {
@@ -947,24 +967,18 @@ botao('btCopiar').onclick = async () => {
   setTimeout(() => { botao('btCopiar').textContent = 'Copiar'; }, 3000);
 };
 
-/** O mesmo mapa recebe sempre o mesmo id: anexar de novo não duplica. */
-async function idDoMapa(quadros: Quadro[]): Promise<string> {
-  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(quadros))))].map(b => b.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
-
 botao('btGuardarM').onclick = async () => {
   const linhas = linhasM().filter(l => l.marcado), semNome = linhas.find(l => !l.nome.trim());
   const contar = (t: string) => { el('foraM').textContent = t; };
   if (!linhas.length) { contar('Marque pelo menos um sinal.'); return; }
   if (semNome) { contar('Escreva o nome do sinal na caixa vazia.'); semNome.campo.focus(); return; }
   const nomes = new Map(linhas.map(l => [l.original, l.nome.trim().toLowerCase()]));
-  const lista = mapas.filter(m => nomes.has(m.sinal)), ids = new Set(banco.listar().map(a => a.id)), codigos = new Map<string, string>();
+  const lista = mapas.filter(m => nomes.has(m.sinal)), ids = new Set(await Promise.all(banco.listar().map(a => banco.idDosPontos(a.quadros)))), codigos = new Map<string, string>();
   ocupar(true);
   let guardados = 0, repetidos = 0, falhou = false;
   for (const [k, m] of lista.entries()) {
     if (k % 20 === 0) { botao('btGuardarM').textContent = `Guardando ${k + 1} de ${lista.length}`; await espera(0); }
-    const id = await idDoMapa(m.quadros);
+    const id = await banco.idDosPontos(m.quadros);
     if (ids.has(id)) { repetidos++; continue; }
     ids.add(id);
     const a: Amostra = { ...novaAmostra(nomes.get(m.sinal)!, m.quadros, 'video'), id };
