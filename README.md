@@ -25,7 +25,7 @@ No plano gratuito do GitHub, o Pages só funciona com o repositório público. S
 
 Entre com e-mail e senha. As contas são criadas no painel do Supabase, em Authentication > Users.
 
-1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco.
+1. **Sessão:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco. O botão **Enviar gravações** também aparece em todas as abas.
 2. **Gravar:** escreva o nome do sinal e grave pela câmera ou extraia de um vídeo de até 15 segundos. Grave 3 vezes ou mais.
 3. **Praticar:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão.
 4. **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.

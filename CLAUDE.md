@@ -16,7 +16,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/nuvem.ts`: conta e envio opcional ao Supabase. Tabelas e regras de acesso em `supabase/migrations/`.
 - `src/desenho.ts`: esqueleto no canvas.
 - `teste.html`, `src/teste.ts` e `src/contagem.ts`: teste guiado que compara o rastreador atual com o novo (`@mediapipe/tasks-vision`) nas mesmas imagens, com a câmera em duas alturas. Não guarda nem envia nada. O modelo novo é baixado e conferido por `scripts/copiar-mediapipe.mjs`.
-- `src/treinado.ts` e `public/modelo/`: modelo treinado que reconhece 20 sinais em Adivinhar, sem gravação no aparelho. Feito com a MINDS-Libras (CC BY 4.0, uso comercial permitido): o crédito aos autores tem de aparecer na tela. Serve para reconhecer, não para ensinar. Em pessoas fora do treino acertou 1.134 de 1.157 vídeos de estúdio; fora do estúdio ainda não foi medido. `tests/treinado.test.ts` confere se as notas batem com as do treino em Python.
+- `src/treinado.ts` e `public/modelo/`: modelo treinado que reconhece 20 sinais em Adivinhar, sem gravação no aparelho. Feito com a MINDS-Libras (CC BY 4.0, uso comercial permitido): o crédito aos autores tem de aparecer na tela. Serve para reconhecer, não para ensinar. Em pessoas fora do treino acertou 1.134 de 1.157 vídeos de estúdio; no celular, com uma pessoa, 10 de 13 de primeira e 12 de 13 entre os 2 primeiros. `tests/treinado.test.ts` confere se as notas batem com as do treino em Python.
 - `src/temas.ts`: palavras das sessões de gravação. Só a palavra em português, nunca a descrição do sinal.
 - `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta.
 

@@ -286,6 +286,7 @@ function atualizarLista() {
   alvo.replaceChildren(...nomes.map(n => new Option(n, n)));
   if (nomes.includes(atual)) alvo.value = atual;
   botao('btExp').disabled = !nomes.length;
+  avisar('stEnvio', ''); // mudou o que há para enviar: o aviso do último envio não vale mais
   mostrarFonte();
   mostrarPalavras();
   atualizarBotoes();
