@@ -45,7 +45,7 @@ let pararLeitura = false;
 let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
 /** Mapa de marcação que aparece na conferência. */
 let mapaVisto: Mapa | null = null;
-let noTrecho = 0, guardadosV = 0, fonteV: Fonte = 'nossa';
+let noTrecho = 0, guardadosV = 0;
 /** Gravação em que as mãos sumiram: só é guardada se a pessoa quiser. */
 let pendente: { sinal: string; quadros: Quadro[]; origem: Amostra['origem'] } | null = null;
 
@@ -251,8 +251,10 @@ botao('btMesmoAssim').onclick = async () => {
   campo('nome').focus();
 };
 
+/** Vídeo e mapa podem ser de outros, e a tela não pergunta: ficam só para estudo até alguém conferir. */
+const FONTE_DE_FORA: Fonte = 'pesquisa';
 const novaAmostra = (sinal: string, quadros: Quadro[], origem: Amostra['origem']): Amostra =>
-  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros, pessoa: pessoa(), fonte: 'nossa' });
+  ({ id: crypto.randomUUID(), sinal, origem, data: new Date().toISOString().slice(0, 10), quadros, pessoa: pessoa(), fonte: origem === 'camera' ? 'nossa' : FONTE_DE_FORA });
 
 async function guardar(sinal: string, quadros: Quadro[], origem: Amostra['origem']) {
   try {
@@ -303,7 +305,6 @@ campo('arq').onchange = async () => {
   const arquivos = [...campo('arq').files ?? []], nome = campo('nome').value.trim().toLowerCase();
   campo('arq').value = '';
   if (!arquivos.length) return;
-  const fonte = document.querySelector<HTMLInputElement>('input[name=dono]:checked')!.value as Fonte;
   const lista = arquivos.map(arquivo => ({ arquivo, sinal: nome || sinalDoArquivo(arquivo.name) }));
   if (lista.some(v => !v.sinal)) {
     avisarArq(`Não sei qual é o sinal de ${lista.filter(v => !v.sinal).map(v => v.arquivo.name).join(', ')}. Escreva o nome do sinal acima ou mude o nome do arquivo.`, true);
@@ -322,7 +323,7 @@ campo('arq').onchange = async () => {
     try {
       const q = normalizar(await lerVideo(arquivo, VIDEO_MAX_S, 25, `use um vídeo com um sinal só e até ${VIDEO_MAX_S} segundos`));
       if (!q || perdeuMaos(q)) throw new Error('não vi bem as mãos');
-      await banco.guardar({ ...novaAmostra(sinal, q, 'video'), fonte });
+      await banco.guardar(novaAmostra(sinal, q, 'video'));
       guardados++;
     } catch (e) { falhas.push(`${arquivo.name}: ${msgErro(e)}`); }
   }
@@ -740,7 +741,6 @@ campo('arqV').onchange = async () => {
   const arquivo = campo('arqV').files?.[0];
   campo('arqV').value = '';
   if (!arquivo) return;
-  fonteV = document.querySelector<HTMLInputElement>('input[name=donoV]:checked')!.value as Fonte;
   esperarEscolha(null);
   if (fluxo) desligar();
   ocupar(true);
@@ -799,7 +799,7 @@ async function guardarTrecho(sinal: string) {
   if (!a) return;
   botao('btSimV').disabled = botao('btQualV').disabled = true;
   try {
-    await banco.guardar({ ...novaAmostra(sinal, a.quadros, 'video'), fonte: fonteV });
+    await banco.guardar(novaAmostra(sinal, a.quadros, 'video'));
     guardadosV++;
     atualizarLista();
     mostrarTrecho(noTrecho + 1);
@@ -838,7 +838,7 @@ campo('arqM').onchange = async () => {
     if (a.size > MAPA_MAX_MB * MB) { erros.push(`${a.name}: passa de ${MAPA_MAX_MB} MB, divida em partes`); continue; }
     try {
       const t = await a.text(), json = abrirJson(t);
-      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t, document.querySelector<HTMLInputElement>('input[name=donoM]:checked')!.value as Fonte);
+      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t, FONTE_DE_FORA);
       else anexos.push({ nome: a.name, json });
     } catch { erros.push(`${a.name}: não consegui abrir como JSON`); }
   }
@@ -961,7 +961,6 @@ botao('btGuardarM').onclick = async () => {
   if (!linhas.length) { contar('Marque pelo menos um sinal.'); return; }
   if (semNome) { contar('Escreva o nome do sinal na caixa vazia.'); semNome.campo.focus(); return; }
   const nomes = new Map(linhas.map(l => [l.original, l.nome.trim().toLowerCase()]));
-  const fonte = document.querySelector<HTMLInputElement>('input[name=donoM]:checked')!.value as Fonte;
   const lista = mapas.filter(m => nomes.has(m.sinal)), ids = new Set(banco.listar().map(a => a.id)), codigos = new Map<string, string>();
   ocupar(true);
   let guardados = 0, repetidos = 0, falhou = false;
@@ -970,17 +969,16 @@ botao('btGuardarM').onclick = async () => {
     const id = await idDoMapa(m.quadros);
     if (ids.has(id)) { repetidos++; continue; }
     ids.add(id);
-    const a: Amostra = { ...novaAmostra(nomes.get(m.sinal)!, m.quadros, 'video'), id, fonte };
+    const a: Amostra = { ...novaAmostra(nomes.get(m.sinal)!, m.quadros, 'video'), id };
     if (m.pessoa) { // nunca o nome que veio no arquivo
       if (!codigos.has(m.pessoa)) codigos.set(m.pessoa, novoCodigo());
       a.pessoa = codigos.get(m.pessoa);
-    } else if (fonte !== 'nossa') delete a.pessoa; // não se sabe quem é: melhor vazio do que errado
+    } else delete a.pessoa; // não se sabe quem é: melhor vazio do que errado
     try { await banco.guardar(a); guardados++; } catch { falhou = true; break; }
   }
   botao('btGuardarM').textContent = 'Guardar';
   ocupar(false);
   atualizarLista();
-  if (fonte === 'nossa') abrirPessoas();
   fecharMapas();
   avisarM(`Mapas guardados: ${guardados}.${repetidos ? ` Já estavam aqui: ${repetidos}.` : ''}${falhou ? ' Parei antes do fim: o espaço do navegador pode estar cheio.' : ''}${guardados ? ' Toque em Enviar gravações para mandar ao banco.' : ''}`, falhou);
   botao('btMapas').focus();

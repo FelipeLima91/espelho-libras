@@ -79,11 +79,6 @@
     <div class="card">
       <h2>Sinais em vídeos</h2>
       <p>Escolha um ou mais vídeos, com um sinal em cada um. O app guarda os pontos e descarta o vídeo.</p>
-      <fieldset class="opcoes"><legend>De quem é o vídeo?</legend>
-        <label><input type="radio" name="dono" value="nossa" checked> Nosso, com autorização de quem aparece</label>
-        <label><input type="radio" name="dono" value="livre"> De outros, com licença que permite vender</label>
-        <label><input type="radio" name="dono" value="pesquisa"> De outros, só para estudo</label>
-      </fieldset>
       <button class="p" id="btArq">Escolher vídeos</button>
       <input type="file" id="arq" accept="video/*" multiple hidden>
       <p class="mut">Se o nome do sinal acima estiver vazio, uso o nome do arquivo. Ex.: "bom dia 2.mp4" vira "bom dia".</p>
@@ -139,11 +134,6 @@
     <div class="card" id="comecoV">
       <h2>Achar sinais em um vídeo longo</h2>
       <p id="sabeV"></p>
-      <fieldset class="opcoes"><legend>De quem é o vídeo?</legend>
-        <label><input type="radio" name="donoV" value="nossa" checked> Nosso, com autorização de quem aparece</label>
-        <label><input type="radio" name="donoV" value="livre"> De outros, com licença que permite vender</label>
-        <label><input type="radio" name="donoV" value="pesquisa"> De outros, só para estudo</label>
-      </fieldset>
       <button class="p largo" id="btAchar">Escolher vídeo</button>
       <input type="file" id="arqV" accept="video/*" hidden>
       <button class="largo" id="btPararV" hidden>Parar de ler</button>
@@ -170,11 +160,6 @@
     <div class="card">
       <h2>Anexar mapas de marcação</h2>
       <p>Escolha arquivos JSON com pontos do MediaPipe. Eu converto para o formato do nosso banco e mostro antes de guardar.</p>
-      <fieldset class="opcoes"><legend>De quem são os mapas?</legend>
-        <label><input type="radio" name="donoM" value="pesquisa" checked> De outros, só para estudo ou não sei a licença</label>
-        <label><input type="radio" name="donoM" value="livre"> De outros, com licença que permite vender</label>
-        <label><input type="radio" name="donoM" value="nossa"> Nossos, com autorização de quem aparece</label>
-      </fieldset>
       <button class="p largo" id="btMapas">Escolher arquivos JSON</button>
       <input type="file" id="arqM" accept="application/json,.json,.jsonl" multiple hidden>
       <p id="stMapas" role="status"></p>
