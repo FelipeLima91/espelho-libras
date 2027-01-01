@@ -58,10 +58,24 @@ describe('comparar', () => {
     expect(pior(r)).toBe(esperado);
     expect(r.total).toBeLessThan(65);
   });
-  it('reprova uso de duas mãos quando o sinal usa uma', () => {
+  it('reconhece sinal de duas mãos vendo só uma, na tentativa ou no modelo', () => {
+    const duas = sinal({ duas: true })!;
+    for (const k of ['d', 'e'] as const) {
+      const uma = duas.map(q => ({ ...q, [k]: null }));
+      for (const r of [comparar(duas, uma)!, comparar(uma, duas)!]) {
+        expect(r.maos).toBe(false);
+        expect(r.total).toBeGreaterThan(85);
+      }
+    }
+  });
+  it('ainda reprova erro na única mão vista', () => {
+    const errada = sinal({ duas: true, dedos: [1, 1, 1, 1, 1] })!.map(q => ({ ...q, e: null }));
+    expect(comparar(sinal({ duas: true })!, errada)!.total).toBeLessThan(65);
+  });
+  it('desconta pouco quando a tentativa usa uma mão a mais', () => {
     const r = contra({ duas: true });
     expect(r.maos).toBe(false);
-    expect(r.total).toBeLessThanOrEqual(40);
+    expect(r.total).toBeLessThan(contra({}).total);
   });
   it('ignora a outra mão parada embaixo, no modelo ou na tentativa', () => {
     const comMaoParada = sinal({ outraEm: [0.8, 0] })!;
@@ -100,14 +114,13 @@ describe('expressão', () => {
 
 describe('perdeuMaos', () => {
   const duas = sinal({ duas: true })!;
-  const semEsquerda = (some: (i: number) => boolean) => duas.map((q, i) => some(i) ? { ...q, e: null } : q);
-  it('não avisa quando as mãos do sinal aparecem', () => {
+  it('não avisa quando pelo menos uma mão aparece bem', () => {
     expect(perdeuMaos(modelo)).toBe(false);
     expect(perdeuMaos(duas)).toBe(false);
-    expect(perdeuMaos(semEsquerda(i => i % 4 === 0))).toBe(false);
+    expect(perdeuMaos(duas.map((q, i) => i % 3 ? { ...q, e: null } : q))).toBe(false);
   });
-  it('avisa quando uma das mãos some em boa parte', () => expect(perdeuMaos(semEsquerda(i => i % 3 > 0))).toBe(true));
-  it('não confunde engano do rastreador com mão perdida', () => expect(perdeuMaos(semEsquerda(i => i > 2))).toBe(false));
+  it('avisa quando nenhuma das mãos aparece bem', () =>
+    expect(perdeuMaos(duas.map((q, i) => ({ ...q, d: i % 3 ? null : q.d, e: i % 3 === 1 ? q.e : null })))).toBe(true));
 });
 
 describe('normalizar', () => {

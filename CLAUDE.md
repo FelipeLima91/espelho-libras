@@ -25,7 +25,8 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 - Origem no meio dos ombros; 1000 = largura dos ombros. Mudar isso, ou a lista de pontos, quebra as gravações existentes: suba `versao` no JSON e escreva a migração.
 - `d` e `e` são a mão direita e a esquerda da pessoa, não da tela.
 - A mão parada embaixo não conta como usada se a outra faz o sinal (`REPOUSO`, ajustado com 16 gravações reais). O começo e o fim em que nenhuma mão subiu são cortados (`ESPERA_Y`) só na hora de comparar; a gravação fica inteira.
-- `perdeuMaos` diz se a câmera perdeu as mãos. Em Gravar, a pessoa escolhe entre gravar de novo e guardar; em Praticar, a tentativa não conta como erro. Limites em `PERDA`, de 33 gravações reais.
+- Cada mão é avaliada sozinha e pesa pelo quanto foi vista. Se a câmera só viu uma das mãos de um sinal de duas, no modelo ou na tentativa, essa mão basta. Por isso o app não cobra a segunda mão: `maos` só informa.
+- `perdeuMaos` avisa quando nenhuma das mãos aparece bem. Em Gravar, a pessoa escolhe entre gravar de novo e guardar; em Praticar, a tentativa não conta como erro.
 - DTW alinha ritmos diferentes. Depois sai uma nota para cada parâmetro da Libras: configuração (`cfg`), orientação (`ori`), local (`loc`), movimento (`mov`) e expressão (`exp`).
 - `total` mistura a média e o pior parâmetro, porque um parâmetro errado já muda o sinal.
 - `exp` é experimental e não entra em `total`. É a pior entre a média do rosto e o sorriso (largura e cantos da boca). `TOLERANCIA.boca` e `SORRISO_CLARO` vêm de 18 gravações reais de uma pessoa; só o sorriso foi testado, sobrancelhas ainda não.

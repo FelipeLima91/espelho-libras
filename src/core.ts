@@ -24,6 +24,7 @@ export interface ResultadoHolistic {
 export interface Resultado { maos: boolean; cfg: number; ori: number; loc: number; mov: number; exp: number | null; total: number }
 
 type Lado = 'd' | 'e';
+type Notas = Record<'cfg' | 'ori' | 'loc' | 'mov', number>;
 interface MedidaMao { cfg: number[]; ap: Ponto; no: Ponto; loc: [number, number] }
 interface Medidas {
   mao: Record<Lado, (MedidaMao | null)[]>;
@@ -67,12 +68,10 @@ const PRESENCA_MINIMA = 0.4; // fração de quadros para a mão contar como usad
 const REPOUSO = { y: 0.8, variacao: 0.08 };
 /** Punho abaixo daqui no começo ou no fim: a mão ainda está subindo ou já desceu. De 0,65 a 0,75 o acerto foi igual. */
 const ESPERA_Y = 0.7;
-/**
- * A câmera perdeu as mãos: menos que `minimo` dos quadros têm todas as mãos do sinal.
- * Mão vista em menos que `ruido` dos quadros é engano do rastreador, não faz parte do sinal.
- * Em 33 gravações reais, as boas têm 58% ou mais e as ruins 47% ou menos; engano chega a 3%, mão de verdade começa em 34%.
- */
-const PERDA = { minimo: 0.5, ruido: 0.15 };
+/** A câmera perdeu as mãos: nem a mão mais vista aparece nesta parte dos quadros. Uma mão bem vista já basta para comparar. */
+const VISTA_MINIMA = 0.5;
+/** Desconto quando a tentativa usa mais mãos que o modelo. Pequeno, porque a câmera pode ter perdido uma no modelo. */
+const MAO_A_MAIS = 0.95;
 const FALHA_MAXIMA_MS = 400; // sumiço da mão tolerado dentro de um sinal
 const LADOS: Lado[] = ['d', 'e'];
 
@@ -192,9 +191,8 @@ function cortarEspera(qs: Quadro[]): Quadro[] {
 
 /** Diz se o rastreio perdeu as mãos em boa parte do sinal. Aí a nota fala da câmera, não da pessoa. */
 export function perdeuMaos(quadros: Quadro[]): boolean {
-  const qs = cortarEspera(quadros), fracao = (f: (q: Quadro) => boolean) => qs.filter(f).length / qs.length;
-  const usadas = LADOS.filter(k => fracao(q => q[k] !== null) >= PERDA.ruido);
-  return fracao(q => usadas.every(k => q[k] !== null)) < PERDA.minimo;
+  const qs = cortarEspera(quadros);
+  return LADOS.every(k => qs.filter(q => q[k] !== null).length / qs.length < VISTA_MINIMA);
 }
 
 function medir(inteiro: Quadro[]): Medidas {
@@ -230,11 +228,11 @@ const dOri = (a: MedidaMao, b: MedidaMao) => (2 - dot(a.ap, b.ap) - dot(a.no, b.
 const dLoc = (a: MedidaMao, b: MedidaMao) => Math.hypot(a.loc[0] - b.loc[0], a.loc[1] - b.loc[1]);
 
 /** Dynamic Time Warping: alinha duas execuções com ritmos diferentes. */
-function alinhar(A: Medidas, B: Medidas, lados: Lado[]): [number, number][] {
-  const custo = (i: number, j: number) => lados.reduce((s, k) => {
+function alinhar(A: Medidas, B: Medidas, k: Lado): [number, number][] {
+  const custo = (i: number, j: number) => {
     const a = A.mao[k][i], b = B.mao[k][j];
-    return s + (a && b ? dCfg(a, b) * 1.5 + dOri(a, b) + dLoc(a, b) * 1.5 : a || b ? 1 : 0);
-  }, 0);
+    return a && b ? dCfg(a, b) * 1.5 + dOri(a, b) + dLoc(a, b) * 1.5 : a || b ? 1 : 0;
+  };
   const D = Array.from({ length: N + 1 }, () => Array<number>(N + 1).fill(Infinity)), janela = 10;
   D[0][0] = 0;
   for (let i = 1; i <= N; i++)
@@ -252,41 +250,58 @@ function alinhar(A: Medidas, B: Medidas, lados: Lado[]): [number, number][] {
 
 const nota = (d: number, tol: number) => Math.round(100 * Math.exp(-((d / tol) ** 2) * 0.7));
 
-function compararMedidas(M: Medidas, T: Medidas): Resultado | null {
-  const doModelo = LADOS.filter(k => M.ativa[k]);
-  if (!doModelo.length) return null;
-  const maos = LADOS.every(k => M.ativa[k] === T.ativa[k]);
-  const usadas = doModelo.filter(k => T.ativa[k]);
-  if (!usadas.length) return { maos, cfg: 0, ori: 0, loc: 0, mov: 0, exp: null, total: 0 };
-
-  const par = alinhar(M, T, usadas), soma = { cfg: 0, ori: 0, loc: 0, mov: 0 };
+/** Compara uma mão só, com alinhamento próprio. `peso` é em quantos quadros ela foi vista nos dois lados. */
+function compararMao(M: Medidas, T: Medidas, k: Lado): { notas: Notas; par: [number, number][]; peso: number } | null {
+  const par = alinhar(M, T, k), cm = M.centro[k], ct = T.centro[k], soma = { cfg: 0, ori: 0, mov: 0 };
   let n = 0;
-  for (const k of usadas) {
-    const cm = M.centro[k], ct = T.centro[k];
-    soma.loc += Math.hypot(cm[0] - ct[0], cm[1] - ct[1]) / usadas.length;
-    for (const [i, j] of par) {
-      const a = M.mao[k][i], b = T.mao[k][j];
-      if (!a || !b) continue;
-      n++;
-      soma.cfg += dCfg(a, b);
-      soma.ori += dOri(a, b);
-      soma.mov += Math.hypot(a.loc[0] - cm[0] - (b.loc[0] - ct[0]), a.loc[1] - cm[1] - (b.loc[1] - ct[1]));
-    }
+  for (const [i, j] of par) {
+    const a = M.mao[k][i], b = T.mao[k][j];
+    if (!a || !b) continue;
+    n++;
+    soma.cfg += dCfg(a, b);
+    soma.ori += dOri(a, b);
+    soma.mov += Math.hypot(a.loc[0] - cm[0] - (b.loc[0] - ct[0]), a.loc[1] - cm[1] - (b.loc[1] - ct[1]));
   }
   if (!n) return null;
+  const notas = {
+    cfg: nota(soma.cfg / n, TOLERANCIA.cfg), ori: nota(soma.ori / n, TOLERANCIA.ori),
+    loc: nota(Math.hypot(cm[0] - ct[0], cm[1] - ct[1]), TOLERANCIA.loc), mov: nota(soma.mov / n, TOLERANCIA.mov),
+  };
+  const vistas = (X: Medidas) => X.mao[k].filter(m => m !== null).length;
+  return { notas, par, peso: Math.min(vistas(M), vistas(T)) };
+}
 
-  const cfg = nota(soma.cfg / n, TOLERANCIA.cfg), ori = nota(soma.ori / n, TOLERANCIA.ori);
-  const loc = nota(soma.loc, TOLERANCIA.loc), mov = nota(soma.mov / n, TOLERANCIA.mov);
+/** Metade média, metade pior parâmetro: um parâmetro errado já muda o sinal. */
+const totalMao = (n: Notas) => { const v = Object.values(n); return 0.5 * media(v) + 0.5 * Math.min(...v); };
 
+/**
+ * Cada mão é avaliada sozinha e pesa pelo quanto foi vista. Se a câmera só viu uma das mãos
+ * de um sinal de duas, no modelo ou na tentativa, essa mão basta.
+ */
+function compararMedidas(M: Medidas, T: Medidas): Resultado | null {
+  const usa = (X: Medidas) => LADOS.filter(k => X.ativa[k]);
+  const doModelo = usa(M), daTentativa = usa(T);
+  if (!doModelo.length) return null;
+  const maos = LADOS.every(k => M.ativa[k] === T.ativa[k]);
+  const juntas = doModelo.filter(k => T.ativa[k]);
+  if (!juntas.length) return { maos, cfg: 0, ori: 0, loc: 0, mov: 0, exp: null, total: 0 };
+
+  const rs = juntas.map(k => compararMao(M, T, k)).filter(r => r !== null);
+  if (!rs.length) return null;
+  const pesos = rs.reduce((s, r) => s + r.peso, 0);
+  const juntar = (f: (n: Notas) => number) => rs.reduce((s, r) => s + f(r.notas) * r.peso, 0) / pesos;
+
+  const { par } = rs.reduce((a, b) => b.peso > a.peso ? b : a);
   const difRosto = par.flatMap(([i, j]) => { const a = M.rosto[i], b = T.rosto[j]; return a && b ? [media(a.map((v, q) => Math.abs(v - b[q])))] : []; });
   // Fica a pior das duas: na média do rosto inteiro, a mudança da boca some.
   const exp = difRosto.length > par.length / 2 && M.sorriso !== null && T.sorriso !== null
     ? Math.min(nota(media(difRosto), TOLERANCIA.exp), nota(Math.abs(M.sorriso - T.sorriso), TOLERANCIA.boca)) : null;
 
-  // Metade média, metade pior parâmetro: um parâmetro errado já muda o sinal.
-  const v = [cfg, ori, loc, mov];
-  const total = Math.round(0.5 * media(v) + 0.5 * Math.min(...v));
-  return { maos, cfg, ori, loc, mov, exp, total: maos ? total : Math.min(total, 40) };
+  const total = juntar(totalMao) * (daTentativa.length > doModelo.length ? MAO_A_MAIS : 1);
+  return {
+    maos, cfg: Math.round(juntar(n => n.cfg)), ori: Math.round(juntar(n => n.ori)),
+    loc: Math.round(juntar(n => n.loc)), mov: Math.round(juntar(n => n.mov)), exp, total: Math.round(total),
+  };
 }
 
 /** Compara uma tentativa com um modelo, aceitando destro e canhoto. */

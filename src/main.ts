@@ -361,7 +361,7 @@ function mostrar({ resultado: r, melhor }: Avaliacao, sinal: string, perdeu: boo
     el('medidas').append(linha);
   }
   const pior = (Object.keys(DICAS) as (keyof typeof DICAS)[]).sort((a, b) => r[a] - r[b])[0];
-  el('dica').textContent = ok ? '' : !r.maos ? 'Confira se o sinal usa uma ou duas mãos.'
+  el('dica').textContent = ok ? (r.maos ? '' : 'Vi um número de mãos diferente do modelo. Comparei só as mãos que vi.') : !r.maos ? 'Confira se o sinal usa uma ou duas mãos.'
     : melhor.sinal !== sinal && melhor.total >= minimo ? `Ficou mais parecido com "${melhor.sinal}".` : DICAS[pior];
 }
 
