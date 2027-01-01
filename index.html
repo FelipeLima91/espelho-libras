@@ -85,7 +85,11 @@
       <p id="stArq" role="status"></p>
     </div>
     <div class="card">
-      <h2>Sinais guardados</h2><ul id="lista"></ul>
+      <h2>Sinais guardados</h2>
+      <div id="buscar"><label for="busca">Pesquisar sinal</label>
+        <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
+      <p id="stLista" role="status"></p>
+      <ul id="lista"></ul>
       <div class="lin"><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button><input type="file" id="imp" accept="application/json,.json" hidden></div>
     </div>
   </div>

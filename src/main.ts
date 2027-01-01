@@ -331,6 +331,18 @@ campo('arq').onchange = async () => {
   avisarArq(`Gravações guardadas: ${guardados} de ${lista.length}.${falhas.length ? ` Não deu: ${falhas.join('; ')}` : ''}`, falhas.length > 0);
 };
 
+/** Para achar "maçã" digitando "maca". */
+const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const avisarLista = (t: string, erro = false) => { el('stLista').textContent = t; el('stLista').classList.toggle('erro', erro); };
+/** Mostra só os sinais que têm o texto pesquisado. */
+function filtrarLista() {
+  const texto = semAcento(campo('busca').value), itens = [...el('lista').children].filter((li): li is HTMLElement => li instanceof HTMLElement && li.dataset.sinal !== undefined);
+  let n = 0;
+  for (const li of itens) { li.hidden = !li.dataset.sinal!.includes(texto); if (!li.hidden) n++; }
+  avisarLista(!itens.length ? '' : !texto ? `Sinais: ${itens.length}` : n ? `Achei ${n} de ${itens.length}` : 'Nenhum sinal com esse nome.');
+}
+campo('busca').oninput = filtrarLista;
+
 function atualizarLista() {
   const contagem = new Map<string, number>();
   for (const a of banco.listar()) contagem.set(a.sinal, (contagem.get(a.sinal) ?? 0) + 1);
@@ -339,21 +351,24 @@ function atualizarLista() {
   el('lista').replaceChildren(...nomes.map(nome => {
     const li = document.createElement('li'), texto = document.createElement('span'), apagar = document.createElement('button');
     const n = contagem.get(nome)!;
+    li.dataset.sinal = semAcento(nome);
     texto.textContent = `${nome} (${n} ${n > 1 ? 'gravações' : 'gravação'})`;
     apagar.textContent = 'Apagar';
     apagar.setAttribute('aria-label', `Apagar ${nome}`);
     apagar.onclick = async () => {
       if (!confirm(`Apagar todas as gravações de "${nome}" deste aparelho e do banco?`)) return;
-      try { await nuvem.apagarSinal(nome); } catch (e) { dizer(`Nada foi apagado. ${msgErro(e)}`, true); return; }
+      try { await nuvem.apagarSinal(nome); } catch (e) { avisarLista(`Nada foi apagado. ${msgErro(e)}`, true); return; }
       await banco.apagarSinal(nome);
       atualizarLista();
-      dizer(`"${nome}" apagado.`);
-      campo('nome').focus();
+      avisarLista(`"${nome}" apagado. ${el('stLista').textContent}`);
+      (el('buscar').hidden ? campo('nome') : campo('busca')).focus();
     };
     li.append(texto, apagar);
     return li;
   }));
   if (!nomes.length) { const li = document.createElement('li'); li.textContent = 'Nenhum ainda.'; el('lista').append(li); }
+  el('buscar').hidden = !nomes.length;
+  filtrarLista();
 
   const atual = alvo.value;
   alvo.replaceChildren(...nomes.map(n => new Option(n, n)));

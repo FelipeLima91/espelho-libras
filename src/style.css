@@ -15,7 +15,7 @@ main{max-width:1240px;margin:auto;padding:12px 24px 40px;display:grid;grid-templ
 #sobre.num{font-size:140px;text-shadow:0 4px 24px #000}
 .palco.gravando{outline:8px solid var(--ac2);outline-offset:-8px}
 #barra{position:absolute;left:0;bottom:0;height:12px;background:var(--ac2);width:0}
-button,select,input[type=text],input[type=password]{font:inherit;min-height:46px;border-radius:10px;border:2px solid var(--ac);padding:8px 16px;background:#fff;color:var(--ink)}
+button,select,input[type=text],input[type=search],input[type=password]{font:inherit;min-height:46px;border-radius:10px;border:2px solid var(--ac);padding:8px 16px;background:#fff;color:var(--ink)}
 button{cursor:pointer;color:var(--ac);font-weight:650}
 button.p{background:var(--ac);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -101,3 +101,8 @@ footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #sinaisM input[type=checkbox]{width:24px;height:24px;margin:10px;accent-color:var(--ac)}
 #sinaisM input[type=text]{min-width:0;width:100%}
 #sinaisM .mut{grid-column:2/-1}
+#busca{width:100%;margin-top:6px}
+#stLista{font-weight:600;margin:10px 0}
+#stLista.erro{color:var(--bad)}
+#lista{max-height:60vh;overflow-y:auto}
+#lista span{overflow-wrap:anywhere}
