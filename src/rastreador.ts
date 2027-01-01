@@ -14,6 +14,13 @@ declare global {
 
 /** Arquivos copiados por scripts/copiar-mediapipe.mjs. Nada vem de servidor externo. */
 const BASE = `${import.meta.env.BASE_URL}mediapipe/`;
+/** 720p melhora a nitidez dos dedos em câmeras frontais de ângulo aberto; aparelhos simples caem para o que suportam. */
+export const VIDEO_IDEAL: MediaTrackConstraints = {
+  facingMode: 'user',
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  frameRate: { ideal: 30 },
+};
 let pronto: Promise<Holistic> | null = null;
 
 async function criar(aoResultado: (r: ResultadoHolistic) => void): Promise<Holistic> {

@@ -3,7 +3,7 @@ import './style.css';
 import './teste.css';
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import { concluir, contarMaos, resumir, type Marco2D, type Resultado4 } from './contagem';
-import { carregar } from './rastreador';
+import { carregar, VIDEO_IDEAL } from './rastreador';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const botao = (id: string) => el<HTMLButtonElement>(id);
@@ -27,6 +27,7 @@ let novo: HandLandmarker | null = null;
 let atual: Marco2D[][] = [];
 let medidas: { hoje: Medida[]; novo: Medida[] } | null = null;
 let etapa = 0, esperadas = 2, rodada = 0;
+let modoNovo: 'GPU' | 'CPU' = 'CPU';
 const resultado: Resultado4 = { normal: { hoje: 0, novo: 0 }, alto: { hoje: 0, novo: 0 } };
 
 const espera = (ms: number) => new Promise(ok => setTimeout(ok, ms));
@@ -47,18 +48,29 @@ async function carregarNovo() {
   const g = globalThis as { Module?: unknown }, doAtual = g.Module;
   g.Module = undefined;
   try {
-    // CPU: funciona igual em todos os aparelhos. Mesma confiança mínima do rastreador atual.
-    return await HandLandmarker.createFromOptions(arquivos, {
-      baseOptions: { modelAssetPath: `${BASE}/hand_landmarker.task`, delegate: 'CPU' },
+    // Tenta GPU primeiro para aproveitar o aparelho; se falhar, cai para CPU.
+    const criar = (delegate: 'GPU' | 'CPU') => HandLandmarker.createFromOptions(arquivos, {
+      baseOptions: { modelAssetPath: `${BASE}/hand_landmarker.task`, delegate },
       runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
     });
+    try {
+      const m = await criar('GPU');
+      modoNovo = 'GPU';
+      return m;
+    } catch {
+      const m = await criar('CPU');
+      modoNovo = 'CPU';
+      return m;
+    }
   } finally { g.Module = doAtual; }
 }
 
 async function rastrear() {
   const h = await carregarAtual();
+  let ultimoTempo = -1;
   while (fluxo && novo) {
-    if (video.readyState >= 2 && video.videoWidth) {
+    if (video.readyState >= 2 && video.videoWidth && video.currentTime !== ultimoTempo) {
+      ultimoTempo = video.currentTime;
       if (quadro.width !== video.videoWidth || quadro.height !== video.videoHeight) { quadro.width = video.videoWidth; quadro.height = video.videoHeight; }
       quadro.getContext('2d')!.drawImage(video, 0, 0);
       const m = medidas;
@@ -107,7 +119,7 @@ el<HTMLFormElement>('fInicio').onsubmit = async e => {
   avisar('Na primeira vez pode demorar um pouco.');
   try {
     // A câmera vem primeiro: o celular só pede permissão logo depois do toque.
-    fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    fluxo = await navigator.mediaDevices.getUserMedia({ video: VIDEO_IDEAL, audio: false });
     video.srcObject = fluxo;
     await carregarAtual();
     novo ??= await carregarNovo();
@@ -199,7 +211,7 @@ function terminar() {
 }
 
 botao('btCopiar').onclick = async () => {
-  const r = resultado, linha = (a: 'normal' | 'alto') => `${NOMES[a]}: app de hoje ${r[a].hoje}%, versão nova ${r[a].novo}%`;
+  const r = resultado, linha = (a: 'normal' | 'alto') => `${NOMES[a]}: app de hoje ${r[a].hoje}%, versão nova (${modoNovo}) ${r[a].novo}%`;
   try {
     await navigator.clipboard.writeText(`Teste da câmera\n${el('resumoSinal').textContent}\n${linha('normal')}\n${linha('alto')}`);
     el('copiado').textContent = 'Copiado. Agora é só colar na conversa.';

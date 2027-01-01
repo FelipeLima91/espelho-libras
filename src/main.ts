@@ -3,7 +3,7 @@ import * as banco from './banco';
 import { adivinhar, avaliar, lerQuadro, normalizar, perdeuMaos, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
-import { carregar } from './rastreador';
+import { carregar, VIDEO_IDEAL } from './rastreador';
 import { REPETICOES, TEMAS } from './temas';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -61,11 +61,13 @@ function ocupar(sim: boolean) { ocupado = sim; atualizarBotoes(); }
 
 // Rastreio -----------------------------------------------------------------
 
+let tempoQuadro: number | null = null;
+
 function aoResultado(r: ResultadoHolistic) {
   const w = video.videoWidth, h = video.videoHeight;
   if (!w) return;
   if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
-  const q = lerQuadro(r, fluxo ? performance.now() : video.currentTime * 1000, w / h);
+  const q = lerQuadro(r, fluxo ? (tempoQuadro ?? performance.now()) : video.currentTime * 1000, w / h);
   limparTela();
   desenhar(ctx, q, p => [p[0] * h, p[1] * h], h / 480);
   gravacao?.push(q);
@@ -78,9 +80,14 @@ function preparar() {
 
 async function rastrear() {
   const h = await carregar(aoResultado);
+  let ultimoTempo = -1;
   while (rodando) {
-    if (video.readyState >= 2) {
+    // Em telas de 60 a 120 Hz o loop gira mais rápido que a câmera: só processa quadros novos.
+    if (video.readyState >= 2 && video.currentTime !== ultimoTempo) {
+      ultimoTempo = video.currentTime;
+      tempoQuadro = performance.now();
       try { await h.send({ image: video }); } catch (e) { rodando = false; dizer(`O rastreador parou: ${msgErro(e)}`, true); }
+      finally { tempoQuadro = null; }
     }
     await new Promise(requestAnimationFrame);
   }
@@ -105,11 +112,12 @@ async function ligar(): Promise<void> {
   ocupar(true);
   try {
     if (!navigator.mediaDevices) throw new Error('A câmera só funciona em localhost ou HTTPS.');
-    await preparar();
-    fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+    // A câmera vem primeiro: no celular o navegador só pede permissão logo depois do toque.
+    fluxo = await navigator.mediaDevices.getUserMedia({ video: VIDEO_IDEAL, audio: false });
     video.srcObject = fluxo;
-    await video.play();
     espelharVideo(true);
+    await video.play();
+    await preparar();
     sobrepor('');
     rodando = true;
     void rastrear();
