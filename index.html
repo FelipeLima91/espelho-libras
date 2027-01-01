@@ -6,7 +6,7 @@
 <title>Espelho de Sinais</title>
 </head>
 <body>
-<header><h1>Espelho de Sinais</h1><p>O vídeo aparece na tela, mas só os pontos do movimento são guardados.</p></header>
+<header id="cabecalho"><h1 id="tituloInicio" tabindex="-1">Espelho de Sinais</h1><p>O vídeo aparece na tela, mas só os pontos do movimento são guardados.</p></header>
 <main id="login" class="login">
   <div class="card">
     <h2>Entrar</h2>
@@ -18,20 +18,42 @@
     <p id="stConta" role="status">Abrindo.</p>
   </div>
 </main>
-<div id="topo" hidden>
-  <nav aria-label="Páginas"><a id="irGravar" href="#gravar">Gravar</a><a id="irPraticar" href="#praticar">Praticar</a><a id="irSinais" href="#sinais">Todos os sinais</a></nav>
+<main id="inicio" hidden>
+  <section>
+    <h2>Gravar com a câmera</h2>
+    <ul class="menu">
+      <li><a href="#/palavras" data-pagina="palavras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span><b>Gravar várias palavras</b> <small>O app mostra a palavra e você faz o sinal.</small></span></a></li>
+      <li><a href="#/sinal" data-pagina="sinal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 11 7-4v10l-7-4"/></svg><span><b>Gravar um sinal</b> <small>Você escreve o nome e faz o sinal.</small></span></a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Praticar</h2>
+    <ul class="menu">
+      <li><a href="#/repetir" data-pagina="repetir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg><span><b>Repetir um sinal</b> <small>Veja o modelo, faça igual e receba uma nota.</small></span></a></li>
+      <li><a href="#/adivinhar" data-pagina="adivinhar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17v.01"/></svg><span><b>Adivinhar</b> <small>Você faz um sinal e o app diz qual é.</small></span></a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Sinais guardados</h2>
+    <ul class="menu">
+      <li><a href="#/sinais" data-pagina="sinais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><span><b>Ver todos os sinais</b> <small id="quantosSinais">Pesquise e veja em movimento.</small></span></a></li>
+      <li><a href="#/banco" data-pagina="banco"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span><b>Banco e arquivos</b> <small>Enviar, baixar, exportar e importar.</small></span></a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Usar vídeos e arquivos</h2>
+    <ul class="menu">
+      <li><a href="#/videos" data-pagina="videos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span><b>Ler vídeos curtos</b> <small>Um sinal em cada vídeo.</small></span></a></li>
+      <li><a href="#/achar" data-pagina="achar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 10h7M3 15h6"/><circle cx="15" cy="15" r="4"/><path d="m18 18 3 3"/></svg><span><b>Achar sinais em vídeo longo</b> <small>O app procura os sinais que já conhece.</small></span></a></li>
+      <li><a href="#/mapas" data-pagina="mapas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M12 18v-6M9 15h6"/></svg><span><b>Anexar mapas</b> <small>Arquivos JSON com os pontos já marcados.</small></span></a></li>
+    </ul>
+  </section>
   <div class="conta"><span>Conta: <b id="quem"></b></span><button id="btSair">Sair</button></div>
-</div>
+  <p id="stInicio" role="status"></p>
+</main>
 <main id="app" hidden>
-<div role="tablist" aria-label="O que fazer">
-  <button role="tab" id="tS" aria-controls="pS" aria-selected="true">Várias palavras</button>
-  <button role="tab" id="tG" aria-controls="pG" aria-selected="false" tabindex="-1">Um sinal</button>
-  <button role="tab" id="tV" aria-controls="pV" aria-selected="false" tabindex="-1">Achar em vídeo</button>
-  <button role="tab" id="tM" aria-controls="pM" aria-selected="false" tabindex="-1">Anexar mapas</button>
-  <button role="tab" id="tP" aria-controls="pP" aria-selected="false" tabindex="-1" hidden>Repetir um sinal</button>
-  <button role="tab" id="tA" aria-controls="pA" aria-selected="false" tabindex="-1" hidden>Adivinhar</button>
-</div>
-<section aria-label="Câmera">
+<div id="barraTopo"><a id="voltar" href="#/">‹ Voltar</a><h1 id="titulo" tabindex="-1"></h1></div>
+<section id="camera" aria-label="Câmera">
   <div id="placa" hidden>
     <p id="passoSessao"></p>
     <p id="palavra"></p>
@@ -39,10 +61,10 @@
   </div>
   <div class="palco" id="palco">
     <video id="video" playsinline muted></video><canvas id="tela"></canvas>
-    <div id="sobre">Ligue a câmera ou abra um vídeo</div><div id="barra"></div>
+    <div id="sobre"></div><div id="barra"></div>
   </div>
-  <div class="lin">
-    <button class="p" id="btCam">Ligar câmera</button>
+  <div class="lin" id="daCamera" hidden>
+    <button id="btCam">Desligar câmera</button>
     <label><input type="checkbox" id="soPontos"> Mostrar só os pontos</label>
   </div>
   <div id="controles" hidden><button id="btRefazer">Errei, refazer palavra</button><button id="btPular">Pular palavra</button><button id="btParar">Parar</button></div>
@@ -52,13 +74,13 @@
     <button id="btMesmoAssim">Guardar mesmo assim</button>
   </div>
 </section>
-<section aria-label="Atividade">
-  <div class="card quem">
+<section id="paineis">
+  <div class="card quem" id="cartaoPessoa">
     <label for="pessoa">Quem faz os sinais?</label>
     <div class="lin"><select id="pessoa" aria-describedby="dicaPessoa"></select><button id="btPessoa">Nova pessoa</button></div>
     <p class="mut" id="dicaPessoa">Troque quando outra pessoa for gravar. Nenhum nome é guardado, só um código sorteado. Criança só com autorização do responsável.</p>
   </div>
-  <div id="pS" role="tabpanel" aria-labelledby="tS">
+  <div id="pS" hidden>
     <div class="card" id="fimSessao" tabindex="-1" hidden>
       <h2 id="tituloFim"></h2>
       <p id="textoFim"></p>
@@ -66,72 +88,33 @@
       <p id="stSessao" role="status"></p>
     </div>
     <div class="card">
-      <h2>Gravar várias palavras seguidas</h2>
       <p>O app mostra a palavra, você faz o sinal 3 vezes e ele guarda sozinho.</p>
       <fieldset class="temas"><legend>Tema</legend><div id="temas"></div></fieldset>
       <fieldset class="palavras"><legend>Palavras</legend><p class="mut">Desmarque as que você não conhece.</p><div id="palavras"></div></fieldset>
       <button class="p largo" id="btSessao">Começar</button>
     </div>
   </div>
-  <div id="pG" role="tabpanel" aria-labelledby="tG" hidden>
+  <div id="pG" hidden>
     <div class="card">
       <label for="nome">Nome do sinal</label>
-      <div class="lin"><input type="text" id="nome" autocomplete="off" placeholder="Ex.: casa"><button class="p" id="btGrav" disabled>Gravar</button></div>
+      <input type="text" id="nome" autocomplete="off" placeholder="Ex.: casa">
+      <button class="p largo" id="btGrav">Gravar</button>
       <p class="mut">Grave o mesmo sinal 3 vezes ou mais, de preferência com pessoas diferentes.</p>
     </div>
+  </div>
+  <div id="pF" hidden>
     <div class="card">
-      <h2>Sinais em vídeos</h2>
       <p>Escolha um ou mais vídeos, com um sinal em cada um. O app guarda os pontos e descarta o vídeo.</p>
-      <button class="p" id="btArq">Escolher vídeos</button>
+      <label for="nomeArq">Nome do sinal, se for o mesmo em todos</label>
+      <input type="text" id="nomeArq" autocomplete="off" placeholder="Pode deixar vazio">
+      <p class="mut">Se deixar vazio, uso o nome do arquivo. Ex.: "bom dia 2.mp4" vira "bom dia".</p>
+      <button class="p largo" id="btArq">Escolher vídeos</button>
       <input type="file" id="arq" accept="video/*" multiple hidden>
-      <p class="mut">Se o nome do sinal acima estiver vazio, uso o nome do arquivo. Ex.: "bom dia 2.mp4" vira "bom dia".</p>
       <p id="stArq" role="status"></p>
     </div>
   </div>
-  <div id="pP" role="tabpanel" aria-labelledby="tP" hidden>
-    <div class="card">
-      <label for="alvo">Sinal para praticar</label>
-      <div class="lin"><select id="alvo"></select><button class="p" id="btTent" disabled>Fazer o sinal</button></div>
-      <p class="mut">Modelo gravado, repetindo:</p>
-      <canvas id="modelo" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal modelo"></canvas>
-      <div style="margin-top:12px"><label for="rigor">Nota mínima para acertar: <span id="rigorV">65</span></label><input type="range" id="rigor" min="40" max="90" value="65"></div>
-    </div>
-    <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p></div>
-  </div>
-  <div id="pA" role="tabpanel" aria-labelledby="tA" hidden>
-    <div class="card" id="comecoA">
-      <h2>Faça um sinal e eu adivinho</h2>
-      <fieldset class="opcoes"><legend>Quais sinais?</legend>
-        <label><input type="radio" name="fonte" value="meus" checked> Os gravados neste aparelho</label>
-        <label><input type="radio" name="fonte" value="treinados"> 20 sinais treinados</label>
-      </fieldset>
-      <p id="sabeA"></p>
-      <ul id="treinados" class="lista20" aria-label="Sinais treinados" hidden></ul>
-      <button class="p largo" id="btAdiv">Começar</button>
-      <p id="stAdiv" role="status"></p>
-      <p class="mut" id="credito" hidden>Modelo treinado com os vídeos da <a href="https://doi.org/10.5281/zenodo.2667329">MINDS-Libras</a>, de Sílvia Almeida, Tamires Rezende, Gabriela Almeida, Andreia Toffolo e Frederico Guimarães (licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>).</p>
-    </div>
-    <div class="card" id="palpite" hidden>
-      <p class="mut">Acho que é</p>
-      <h2 id="palpite1" tabindex="-1"></h2>
-      <p>Acertei?</p>
-      <div class="respostas">
-        <button class="p" id="btSim">Sim, acertou</button>
-        <button id="btSegundo"></button>
-        <button id="btOutro" aria-expanded="false" aria-controls="outro">Era outro</button>
-        <button id="btNada">Não guardar</button>
-      </div>
-      <div id="outro" hidden>
-        <label for="qual">Qual era o sinal?</label>
-        <div class="lin"><select id="qual"></select><button class="p" id="btQual">Guardar</button></div>
-      </div>
-      <p class="mut">Sua resposta guarda a gravação com o nome certo neste aparelho, e isso me ajuda a acertar mais. Só vai para o banco quando você enviar.</p>
-    </div>
-    <p id="placar"></p>
-  </div>
-  <div id="pV" role="tabpanel" aria-labelledby="tV" hidden>
+  <div id="pV" hidden>
     <div class="card" id="comecoV">
-      <h2>Achar sinais em um vídeo longo</h2>
       <p id="sabeV"></p>
       <button class="p largo" id="btAchar">Escolher vídeo</button>
       <input type="file" id="arqV" accept="video/*" hidden>
@@ -155,9 +138,8 @@
       </div>
     </div>
   </div>
-  <div id="pM" role="tabpanel" aria-labelledby="tM" hidden>
+  <div id="pM" hidden>
     <div class="card">
-      <h2>Anexar mapas de marcação</h2>
       <p>Escolha arquivos JSON com pontos do MediaPipe. Eu converto para o formato do nosso banco e mostro antes de guardar.</p>
       <button class="p largo" id="btMapas">Escolher arquivos JSON</button>
       <input type="file" id="arqM" accept="application/json,.json,.jsonl" multiple hidden>
@@ -189,35 +171,81 @@
       </div>
     </div>
   </div>
-  <div class="card">
-    <h2>Banco</h2>
-    <button class="p" id="btEnviar">Enviar gravações</button>
-    <p id="stEnvio" role="status"></p>
-    <p class="mut">Envia só os pontos do movimento, nunca o vídeo.</p>
-  </div>
-</section>
-</main>
-<main id="sinais" class="pagina" hidden>
-  <div class="card">
-    <details id="arquivos"><summary>Banco e arquivos</summary>
-      <p class="mut">Baixar traz os sinais que estão no banco e faltam neste aparelho.</p>
-      <div class="acoes"><button class="p" id="btBaixar">Baixar do banco</button><button id="btEnviarLista">Enviar gravações</button><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button></div>
-      <input type="file" id="imp" accept="application/json,.json" hidden>
-    </details>
-    <p id="stBaixar" role="status"></p>
-  </div>
-  <div class="card">
-    <h2 id="tituloSinais" tabindex="-1">Todos os sinais</h2>
-    <div id="buscar"><label for="busca">Pesquisar sinal</label>
-      <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
-    <p id="stLista" role="status"></p>
-    <ul id="lista"></ul>
-    <div id="visor" hidden>
-      <canvas id="visto" width="480" height="360" role="img"></canvas>
-      <div class="lin"><span id="qualVisto" role="status"></span><button id="btOutraVista">Ver a próxima</button></div>
+  <div id="pP" hidden>
+    <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p></div>
+    <div class="card" id="semSinais" hidden><p>Nenhum sinal neste aparelho ainda. Grave um sinal, ou volte ao início e toque em Banco e arquivos para baixar.</p></div>
+    <div class="card" id="cartaoRepetir">
+      <label for="alvo">Sinal para praticar</label>
+      <div class="lin"><select id="alvo"></select><button class="p" id="btTent" disabled>Fazer o sinal</button></div>
+      <p class="mut">Modelo gravado, repetindo:</p>
+      <canvas id="modelo" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal modelo"></canvas>
+      <div style="margin-top:12px"><label for="rigor">Nota mínima para acertar: <span id="rigorV">65</span></label><input type="range" id="rigor" min="40" max="90" value="65"></div>
     </div>
   </div>
-  <p class="mut">Parte dos sinais vem do <a href="https://signbank.levantelab.com.br/">Libras SignBank 2.0</a>, de Quadros, Stumpf, Pizzio e equipe UFSC (licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">CC BY-NC-SA 4.0</a>), com os vídeos convertidos em pontos.</p>
+  <div id="pA" hidden>
+    <div class="card" id="comecoA">
+      <fieldset class="opcoes"><legend>Quais sinais?</legend>
+        <label><input type="radio" name="fonte" value="meus" checked> Os gravados neste aparelho</label>
+        <label><input type="radio" name="fonte" value="treinados"> 20 sinais treinados</label>
+      </fieldset>
+      <p id="sabeA"></p>
+      <ul id="treinados" class="lista20" aria-label="Sinais treinados" hidden></ul>
+      <button class="p largo" id="btAdiv">Começar</button>
+      <p id="stAdiv" role="status"></p>
+      <p class="mut" id="credito" hidden>Modelo treinado com os vídeos da <a href="https://doi.org/10.5281/zenodo.2667329">MINDS-Libras</a>, de Sílvia Almeida, Tamires Rezende, Gabriela Almeida, Andreia Toffolo e Frederico Guimarães (licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>).</p>
+    </div>
+    <div class="card" id="palpite" hidden>
+      <p class="mut">Acho que é</p>
+      <h2 id="palpite1" tabindex="-1"></h2>
+      <p>Acertei?</p>
+      <div class="respostas">
+        <button class="p" id="btSim">Sim, acertou</button>
+        <button id="btSegundo"></button>
+        <button id="btOutro" aria-expanded="false" aria-controls="outro">Era outro</button>
+        <button id="btNada">Não guardar</button>
+      </div>
+      <div id="outro" hidden>
+        <label for="qual">Qual era o sinal?</label>
+        <div class="lin"><select id="qual"></select><button class="p" id="btQual">Guardar</button></div>
+      </div>
+      <p class="mut">Sua resposta guarda a gravação com o nome certo neste aparelho, e isso me ajuda a acertar mais. Só vai para o banco quando você enviar.</p>
+    </div>
+    <p id="placar"></p>
+  </div>
+  <div id="pL" hidden>
+    <div class="card">
+      <div id="buscar"><label for="busca">Pesquisar sinal</label>
+        <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
+      <p id="stLista" role="status"></p>
+      <ul id="lista"></ul>
+      <div id="visor" hidden>
+        <canvas id="visto" width="480" height="360" role="img"></canvas>
+        <div class="lin"><span id="qualVisto" role="status"></span><button id="btOutraVista">Ver a próxima</button></div>
+      </div>
+    </div>
+    <p class="mut">Parte dos sinais vem do <a href="https://signbank.levantelab.com.br/">Libras SignBank 2.0</a>, de Quadros, Stumpf, Pizzio e equipe UFSC (licença <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br">CC BY-NC-SA 4.0</a>), com os vídeos convertidos em pontos.</p>
+  </div>
+  <div id="pB" hidden>
+    <div class="card">
+      <h2>Banco</h2>
+      <div class="acoes"><button class="p" id="btEnviarLista">Enviar gravações</button><button id="btBaixar">Baixar do banco</button></div>
+      <p class="mut">Enviar manda só os pontos do movimento, nunca o vídeo. Baixar traz os sinais que estão no banco e faltam neste aparelho.</p>
+      <p id="stBaixar" role="status"></p>
+    </div>
+    <div class="card">
+      <h2>Arquivos</h2>
+      <div class="acoes"><button id="btExp">Exportar JSON</button><button id="btImp">Importar JSON</button></div>
+      <input type="file" id="imp" accept="application/json,.json" hidden>
+      <p class="mut">Para levar os sinais a outro aparelho sem usar o banco.</p>
+      <p id="stArquivo" role="status"></p>
+    </div>
+  </div>
+  <div class="card" id="cartaoEnviar" hidden>
+    <p id="soAqui">Suas gravações novas ainda estão só neste aparelho.</p>
+    <button class="p largo" id="btEnviar">Enviar gravações</button>
+    <p id="stEnvio" role="status"></p>
+  </div>
+</section>
 </main>
 <footer>© 2026 Felipe Lima. Todos os direitos reservados.</footer>
 <script type="module" src="/src/main.ts"></script>

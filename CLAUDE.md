@@ -11,8 +11,8 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 ## Arquitetura
 
 - `src/core.ts`: normalização, medidas e comparação. Puro: sem DOM e sem MediaPipe.
-- `src/achar.ts`: acha sinais do aparelho dentro de um vídeo longo (aba Achar em vídeo). Cada gravação desliza pelo vídeo; a pessoa confirma cada trecho, que vira uma gravação. Puro. `LIMITE` é folgado de propósito.
-- `src/mapas.ts`: lê JSON de pontos do MediaPipe feito por outros programas (aba Anexar mapas) e converte para o formato do app. Puro. Precisa do corpo, não só das mãos. Pessoa do arquivo vira código sorteado. Formato desconhecido: a tela mostra a estrutura, sem valores, para adaptar o leitor.
+- `src/achar.ts`: acha sinais do aparelho dentro de um vídeo longo (tela Achar sinais em vídeo longo). Cada gravação desliza pelo vídeo; a pessoa confirma cada trecho, que vira uma gravação. Puro. `LIMITE` é folgado de propósito.
+- `src/mapas.ts`: lê JSON de pontos do MediaPipe feito por outros programas (tela Anexar mapas) e converte para o formato do app. Puro. Precisa do corpo, não só das mãos. Pessoa do arquivo vira código sorteado. Formato desconhecido: a tela mostra a estrutura, sem valores, para adaptar o leitor.
 - `src/rastreador.ts`: carrega o MediaPipe Holistic (script global, não é módulo ES).
 - `src/banco.ts`: IndexedDB, exportação e importação. Na importação, repetida é a gravação com os mesmos pontos, não com o mesmo `id`. Se a repetida trouxer o rosto que faltava, ele é completado.
 - `src/nuvem.ts`: conta, envio opcional ao Supabase e Baixar do banco (gravações do app e Signbank; MINDS e UECE são grandes demais para o celular). Ao abrir, o app completa sozinho o rosto que faltar. Tabelas e regras de acesso em `supabase/migrations/`.
@@ -21,7 +21,7 @@ Reconhecimento de sinais de Libras no navegador, base de um jogo educativo. Vite
 - `src/treinado.ts` e `public/modelo/`: modelo treinado que reconhece 20 sinais em Adivinhar, sem gravação no aparelho. Feito com a MINDS-Libras (CC BY 4.0, uso comercial permitido): o crédito aos autores tem de aparecer na tela. Serve para reconhecer, não para ensinar. Em pessoas fora do treino acertou 1.134 de 1.157 vídeos de estúdio; no celular, com uma pessoa, 10 de 13 de primeira e 12 de 13 entre os 2 primeiros. `tests/treinado.test.ts` confere se as notas batem com as do treino em Python.
 - `treino/`: extrai pontos de pastas de vídeos, junta com as exportações do app, mede com cada pessoa de fora e exporta o modelo. Passo a passo em `treino/LEIA-ME.md`. Os dados ficam em `treino/dados/`, fora do git.
 - `src/temas.ts`: palavras das sessões de gravação. Só a palavra em português, nunca a descrição do sinal.
-- `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta. Três páginas no mesmo `index.html`, pelo endereço: Gravar (`#gravar`: Várias palavras, Um sinal, Achar em vídeo, Anexar mapas), Praticar (`#praticar`: Repetir um sinal, Adivinhar) e Todos os sinais (`#sinais`: lista, busca, Ver, banco e arquivos). Gravar e Praticar usam a mesma câmera; `ABAS` diz as abas de cada uma.
+- `src/main.ts`: interface. Abre no login; o app só aparece com conta aberta. Tela inicial com um botão para cada função, e cada função na sua própria tela (`TELAS`, endereço `#/sinal`), com título, Voltar sempre visível e um botão principal. Não volte a juntar funções com abas ou menus: o Felipe se perdeu na navegação. A câmera liga pelo botão principal, só aparece ligada e desliga ao sair da tela.
 
 Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 
@@ -31,7 +31,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 - `d` e `e` são a mão direita e a esquerda da pessoa, não da tela.
 - A mão parada embaixo não conta como usada se a outra faz o sinal (`REPOUSO`, ajustado com 16 gravações reais). O começo e o fim em que nenhuma mão subiu são cortados (`ESPERA_Y`) só na hora de comparar; a gravação fica inteira.
 - Cada mão é avaliada sozinha e pesa pelo quanto foi vista. Se a câmera só viu uma das mãos de um sinal de duas, no modelo ou na tentativa, essa mão basta. Por isso o app não cobra a segunda mão: `maos` só informa.
-- `perdeuMaos` avisa quando nenhuma das mãos aparece bem. Em Um sinal, a pessoa escolhe entre gravar de novo e guardar; em Repetir um sinal, a tentativa não conta como erro.
+- `perdeuMaos` avisa quando nenhuma das mãos aparece bem. Em Gravar um sinal, a pessoa escolhe entre gravar de novo e guardar; em Repetir um sinal, a tentativa não conta como erro.
 - DTW alinha ritmos diferentes. Depois sai uma nota para cada parâmetro da Libras: configuração (`cfg`), orientação (`ori`), local (`loc`), movimento (`mov`) e expressão (`exp`).
 - `adivinhar` ordena os sinais do aparelho pela nota, sem saber qual a pessoa quis fazer. A nota não separa sinal conhecido de desconhecido (testado com 25 gravações), então a tela diz "Acho que é" e pergunta. A resposta guarda a gravação com o nome confirmado.
 - `total` mistura a média e o pior parâmetro, porque um parâmetro errado já muda o sinal.
