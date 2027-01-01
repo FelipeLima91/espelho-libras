@@ -64,6 +64,14 @@ describe('mapas de outros programas', () => {
     expect(ler(js, { formato: 1, ritmo: 1 })).toMatchObject({ mapas: [] });
     expect(ler(quadros.map(q => ({ pose: q.pose.map(p => p.slice(0, 2)), right_hand: q.d.map(p => p.slice(0, 2)) }))).semProfundidade).toBe(true);
   });
+  it('preserva o rosto ao ler JSON no formato do próprio app', () => {
+    const rosto: Ponto[] = Array.from({ length: 56 }, (_, i) => [i - 28, -500 + (i % 7) * 20, 0]);
+    const entrada = { amostras: [{ sinal: 'casa', quadros: certo.map(q => ({ ...q, f: rosto })) }] };
+    const r = lerMapas(entrada, 'casa.json', AJ);
+    expect(r.mapas).toHaveLength(1);
+    expect(r.mapas[0].quadros[0].f).toHaveLength(56);
+    expect(r.mapas[0].quadros[0].f).toEqual(rosto);
+  });
   it('descreve o que não conhece sem mostrar valores', () => {
     expect(ler({ autor: 'Fulano', xyz: [[1, 2]] }).mapas).toEqual([]);
     expect(estrutura({ autor: 'Fulano', xyz: [[1, 2]] })).toBe('{ autor: texto, xyz: [1 x [2 números]] }');

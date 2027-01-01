@@ -2,7 +2,7 @@
  * Lê mapas de marcação feitos por outros programas (MediaPipe) e devolve gravações no formato do app.
  * Puro: sem DOM. Aceita vários jeitos de organizar o JSON; o que não reconhece, `estrutura` descreve sem mostrar valores.
  */
-import { lerQuadro, normalizar, perdeuMaos, sinalDoArquivo, type Ponto, type Pontos, type Quadro, type QuadroBruto } from './core';
+import { INDICE_ROSTO, lerQuadro, normalizar, perdeuMaos, sinalDoArquivo, type Ponto, type Pontos, type Quadro, type QuadroBruto } from './core';
 
 /** `pessoa` é o texto que veio no arquivo, só para separar uma da outra: troque por código antes de guardar. */
 export interface Mapa { sinal: string; pessoa: string | null; quadros: Quadro[] }
@@ -99,9 +99,10 @@ function quadro(x: unknown): Lido | undefined {
   if (Array.isArray(x)) return quadroEmFila(x);
   if (!ehObj(x)) return undefined;
   const tempo = pegar(x, NOMES.t), t = typeof tempo === 'number' && Number.isFinite(tempo) ? tempo : null;
-  if ('p' in x && ('d' in x || 'e' in x)) { // o formato do app, com 7 pontos do corpo
+  if ('p' in x && ('d' in x || 'e' in x)) { // o formato do app, com 7 pontos do corpo e 56 do rosto
     const p = pontos(x.p, [7]), d = pontos(x.d ?? null, MAO), e = pontos(x.e ?? null, MAO);
-    return p === undefined || d === undefined || e === undefined ? undefined : { p, d, e, f: null, t, nosso: true };
+    const f = pontos(x.f ?? null, [Object.keys(INDICE_ROSTO).length]) ?? null;
+    return p === undefined || d === undefined || e === undefined ? undefined : { p, d, e, f, t, nosso: true };
   }
   if (!tem(x, NOMES.p) && !tem(x, NOMES.d) && !tem(x, NOMES.e)) {
     const dentro = pegar(x, ['landmarks', 'keypoints', 'holistic', 'results', 'result', 'data', 'pontos']);
@@ -163,7 +164,7 @@ export function lerMapas(json: unknown, arquivo: string, aj: Ajustes): Leitura {
     const formato = nosso || pixels ? 1 : c.formato || aj.formato;
     let brutos = lidos.map((q, i): QuadroBruto => {
       const t = tempos ? tempos[i] : i * 1000 / (c.ritmo || aj.ritmo);
-      if (q.nosso) return { t, p: q.p, d: q.d, e: q.e, f: null };
+      if (q.nosso) return { t, p: q.p, d: q.d, e: q.e, f: q.f };
       const marcos = (l: Pontos) => l?.map(([x, y, z]) => ({ x, y, z }));
       return lerQuadro({ poseLandmarks: marcos(q.p), rightHandLandmarks: marcos(q.d), leftHandLandmarks: marcos(q.e), faceLandmarks: marcos(q.f) }, t, formato);
     });
