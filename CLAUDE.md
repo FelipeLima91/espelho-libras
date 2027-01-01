@@ -41,6 +41,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 ## Pessoa e fonte
 
 - Cada gravação guarda `pessoa`, um código sorteado no aparelho (`p` e 8 caracteres). Nunca guarde nome, apelido ou iniciais: o banco recusa. O código só serve para testar com pessoas que o modelo nunca viu. Guarda também `fonte`: `nossa`, `livre` (licença permite vender) ou `pesquisa` (só estudo). As antigas não têm `pessoa`.
+- No banco, a tabela `gravacoes` tem tudo. `base` vazia é do app; `minds` e `uece` são bases de estudo, com créditos e licenças em `bases`. O app só envia e apaga linhas com `base` vazia.
 - Modelo que vai para produto vendido só usa `nossa` e `livre`. `treino/treinar.py` já separa.
 - Não misture a mesma pessoa no treino e no teste: o acerto sai maior do que é.
 

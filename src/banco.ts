@@ -1,4 +1,4 @@
-import { amostraValida, semNome, type Amostra } from './core';
+import { amostraValida, semNome, type Amostra, type Fonte } from './core';
 
 /** Guarda as amostras no IndexedDB. Se o navegador bloquear, fica só na memória. */
 const LOJA = 'a';
@@ -55,15 +55,15 @@ export const exportar = (): string => JSON.stringify({
   amostras: itens,
 });
 
-/** Importa amostras válidas e inéditas. Lança erro se o arquivo não for do formato esperado. */
-export async function importar(texto: string): Promise<number> {
+/** Importa amostras válidas e inéditas. `fonte` vale para as que não dizem de onde vieram. Lança erro se o arquivo não for do formato esperado. */
+export async function importar(texto: string, fonte?: Fonte): Promise<number> {
   const j = JSON.parse(texto) as { formato?: unknown; amostras?: unknown };
   if (j?.formato !== 'espelho-sinais' || !Array.isArray(j.amostras)) throw new Error('formato');
   const ids = new Set(itens.map(a => a.id)), trocas = new Map<string, string>();
   let n = 0;
   for (const a of j.amostras) {
     if (!amostraValida(a) || ids.has(a.id)) continue;
-    await guardar(semNome(a, trocas));
+    await guardar(semNome(fonte && !a.fonte ? { ...a, fonte } : a, trocas));
     ids.add(a.id);
     n++;
   }

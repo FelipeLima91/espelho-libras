@@ -46,7 +46,7 @@ export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: numb
   const tabela = (await conectar()).from('gravacoes');
   const ja = new Set<string>();
   for (let n = 0; ; n += PAGINA) { // o banco devolve no máximo 1000 linhas por vez
-    const { data, error } = await tabela.select('id').order('id').range(n, n + PAGINA - 1);
+    const { data, error } = await tabela.select('id').is('base', null).order('id').range(n, n + PAGINA - 1);
     if (error) throw traduzir(error);
     for (const l of data) ja.add(l.id as string);
     if (data.length < PAGINA) break;
@@ -63,6 +63,6 @@ export async function enviar(amostras: readonly Amostra[], aoAvancar: (pct: numb
 }
 
 export async function apagarSinal(sinal: string): Promise<void> {
-  const { error } = await (await conectar()).from('gravacoes').delete().eq('sinal', sinal);
+  const { error } = await (await conectar()).from('gravacoes').delete().eq('sinal', sinal).is('base', null);
   if (error) throw traduzir(error);
 }

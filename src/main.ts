@@ -838,7 +838,7 @@ campo('arqM').onchange = async () => {
     if (a.size > MAPA_MAX_MB * MB) { erros.push(`${a.name}: passa de ${MAPA_MAX_MB} MB, divida em partes`); continue; }
     try {
       const t = await a.text(), json = abrirJson(t);
-      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t);
+      if ((json as { formato?: unknown } | null)?.formato === 'espelho-sinais') doApp += await banco.importar(t, document.querySelector<HTMLInputElement>('input[name=donoM]:checked')!.value as Fonte);
       else anexos.push({ nome: a.name, json });
     } catch { erros.push(`${a.name}: não consegui abrir como JSON`); }
   }

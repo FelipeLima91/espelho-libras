@@ -34,9 +34,12 @@ Ponto não é vídeo, mas também pode ser dado pessoal: jeito de mover, propor�
 
 No teste com a MINDS-Libras, o modelo empatou com a comparação do app com 1 ou 2 pessoas por sinal e passou na frente com 4. Mais pessoas ajudam mais do que muitas repetições da mesma.
 
-## Bases de estudo no Supabase
+## Tudo em uma tabela no Supabase
 
-A pasta privada `bases-de-estudo` (Storage) guarda só pontos, separada da tabela `gravacoes`. O app não lê essa pasta.
+As gravações do app e as bases de estudo ficam juntas em `gravacoes`. A coluna `base` diz de onde veio: vazia é do app, `minds` e `uece` são as bases. Créditos e licenças estão na tabela `bases`.
 
-- `uece-v4-.../`: LIBRAS-EQT-UECE v4, 5.335 gravações, 178 palavras e frases, 5 pessoas. Licença CC BY-NC 4.0: só estudo, nunca em produto vendido. Créditos e como juntar as duas partes estão no `LEIA-ME.txt` da pasta.
-- O arquivo traz os pontos brutos (`brutos`), um JSON por linha. A proporção 16:9 e os 30 quadros por segundo são suposições.
+- `minds`: 1.156 gravações, 20 sinais, 12 pessoas. Pode ir para produto vendido, com crédito (`fonte` = `livre`).
+- `uece`: 5.329 gravações, 175 palavras e frases, 5 pessoas. Só estudo (`fonte` = `pesquisa`).
+- Para o jogo, filtre sempre `fonte in ('nossa', 'livre')`.
+- O app não apaga nem cria linhas de base: as regras de acesso só permitem mexer onde `base` está vazia.
+- A pasta privada `bases-de-estudo` (Storage) tem a cópia da UECE antes da normalização.
