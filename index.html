@@ -211,6 +211,7 @@
         <input type="search" id="busca" autocomplete="off" autocapitalize="none" placeholder="Ex.: casa"></div>
       <p id="stLista" role="status"></p>
       <ul id="lista"></ul>
+      <button class="p largo" id="btGravarBusca" hidden></button>
       <div id="visor" hidden>
         <canvas id="visto" width="480" height="360" role="img"></canvas>
         <div class="lin"><span id="qualVisto" role="status"></span><button id="btOutraVista">Ver a próxima</button></div>
@@ -251,7 +252,7 @@
   <form id="fProcurar"><label for="digitado">Escreva o nome do sinal</label>
     <input type="text" id="digitado" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" enterkeyhint="done" placeholder="Ex.: casa"></form>
   <p id="stProcurar" role="status"></p>
-  <ul id="achados"></ul>
+  <div id="rolagem"><ul id="achados"></ul><button class="p" id="btNovoSinal" hidden></button></div>
 </dialog>
 </main>
 <footer>© 2026 Felipe Lima. Todos os direitos reservados.</footer>

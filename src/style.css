@@ -114,11 +114,13 @@ fieldset .mut{margin:0 0 8px}
 .alto h2{margin:0}
 #digitado{width:100%;margin-top:6px}
 #stProcurar{margin:8px 0;color:var(--mut);font-size:15px}
-#achados{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#rolagem{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #achados li{padding:0}
 #achados button{width:100%;min-height:50px;padding:10px 8px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;font-size:18px;overflow-wrap:anywhere}
 #achados button:hover{background:#e6f1ef}
 #achados button:focus-visible{outline-offset:-4px;box-shadow:none}
+#btNovoSinal{width:100%;min-height:54px;margin-top:10px;overflow-wrap:anywhere}
+#btGravarBusca{overflow-wrap:anywhere}
 .escolhido{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
 .escolhido b{font-size:26px;line-height:1.15;overflow-wrap:anywhere}
 .escolhido b::first-letter{text-transform:uppercase}

@@ -400,7 +400,7 @@ const nomesConhecidos = () => [...banco.listar().map(a => a.sinal), ...TEMAS.fla
 const janelaProcurar = el<HTMLDialogElement>('procurar');
 let procura: { nomes: string[]; novo: boolean; origem: HTMLElement; responder: (s: string | null) => void } | null = null;
 
-/** Pergunta qual é o sinal: a pessoa escreve e os resultados aparecem. Com `novo`, aceita um nome que não existe ainda. Devolve null se ela fechar. */
+/** Pergunta qual é o sinal: a pessoa escreve e os resultados aparecem. Nome que não existe: com `novo`, ele é devolvido para guardar o sinal que já foi feito; sem, leva para Gravar um sinal. Devolve null se ela fechar. */
 function procurar(titulo: string, nomes: string[], origem: HTMLElement, novo: boolean): Promise<string | null> {
   return new Promise(responder => {
     procura = { nomes: [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR')), novo, origem, responder };
@@ -421,17 +421,25 @@ function achados(): { lista: string[]; exato: string | undefined; texto: string 
 }
 function mostrarAchados() {
   const { lista, exato, texto } = achados(), { novo, nomes } = procura!;
-  const linha = (rotulo: string, valor: string) => {
+  el('achados').replaceChildren(...lista.map(n => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
-    b.textContent = rotulo;
-    b.onclick = () => fecharProcurar(valor);
+    b.textContent = n;
+    b.onclick = () => fecharProcurar(n);
     li.append(b);
     return li;
-  };
-  el('achados').replaceChildren(...lista.map(n => linha(n, n)), ...novo && texto && !exato ? [linha(`Guardar como sinal novo: "${texto}"`, texto)] : []);
-  el('achados').scrollTop = 0;
-  el('stProcurar').textContent = !texto ? `${nomes.length} sinais` : lista.length ? `Achei ${lista.length} de ${nomes.length}` : 'Nenhum sinal com esse nome.';
+  }));
+  el('rolagem').scrollTop = 0;
+  const oferece = !!texto && !exato;
+  botao('btNovoSinal').hidden = !oferece;
+  botao('btNovoSinal').textContent = `${novo ? 'Adicionar' : 'Gravar'} "${texto}"`;
+  el('stProcurar').textContent = !texto ? `${nomes.length} sinais` : lista.length ? `Achei ${lista.length} de ${nomes.length}.${oferece ? ` Se não for nenhum destes, toque em ${novo ? 'Adicionar' : 'Gravar'}, no fim da lista.` : ''}`
+    : `"${texto}" ainda não existe aqui. ${novo ? 'Quer adicionar?' : 'Quer gravar agora?'}`;
+}
+/** Abre Gravar um sinal com o nome já escrito. */
+function gravarNovo(nome: string) {
+  campo('nome').value = nome;
+  location.hash = '#/sinal';
 }
 async function fecharProcurar(valor: string | null) {
   if (!procura) return;
@@ -449,7 +457,13 @@ el('fProcurar').onsubmit = e => {
   const { lista, exato, texto } = achados();
   // O Enter só escolhe quando não há dúvida.
   const certo = exato ?? (texto && lista.length === 1 ? lista[0] : undefined);
-  if (texto && certo) void fecharProcurar(certo); else el('achados').querySelector('button')?.focus();
+  if (texto && certo) void fecharProcurar(certo); else (el('achados').querySelector('button') ?? botao('btNovoSinal')).focus();
+};
+botao('btNovoSinal').onclick = async () => {
+  if (!procura) return;
+  const { texto } = achados(), { novo } = procura;
+  await fecharProcurar(novo ? texto : null);
+  if (!novo) gravarNovo(texto);
 };
 botao('btFecharProcurar').onclick = () => fecharProcurar(null);
 janelaProcurar.oncancel = e => { e.preventDefault(); void fecharProcurar(null); };
@@ -489,9 +503,13 @@ function filtrarLista() {
   let n = 0;
   for (const li of itens) { li.hidden = !li.dataset.sinal!.includes(texto); if (!li.hidden) n++; }
   if (visto && el('visor').parentElement?.hidden) verSinal(null);
-  avisarLista(!itens.length ? '' : !texto ? `Sinais: ${itens.length}` : n ? `Achei ${n} de ${itens.length}` : 'Nenhum sinal com esse nome.');
+  const escrito = campo('busca').value.trim().toLowerCase();
+  botao('btGravarBusca').hidden = !texto || itens.some(li => li.dataset.sinal === texto);
+  botao('btGravarBusca').textContent = `Gravar "${escrito}"`;
+  avisarLista(!itens.length ? '' : !texto ? `Sinais: ${itens.length}` : n ? `Achei ${n} de ${itens.length}` : `"${escrito}" ainda não existe aqui. Quer gravar agora?`);
 }
 campo('busca').oninput = filtrarLista;
+botao('btGravarBusca').onclick = () => gravarNovo(campo('busca').value.trim().toLowerCase());
 
 function atualizarLista() {
   // O visor mora dentro da lista quando aberto: sai antes de ela ser refeita.
