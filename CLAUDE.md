@@ -52,7 +52,7 @@ Fluxo: câmera ou vídeo > `lerQuadro` > `normalizar` > `avaliar`.
 - Os pontos só vão para o banco quando a pessoa toca em Enviar. Toda tabela tem RLS. A chave secreta do Supabase nunca entra no código.
 - Nada depende de som. Todo aviso é visual, com texto e não só cor.
 - Interface em português simples, acessível por teclado, WCAG 2.1 AA. Não usar travessões nos textos.
-- Uma palavra pode ter mais de um sinal (variação regional), e duas palavras podem ter o mesmo sinal. Nenhum dos casos é erro da pessoa. `por favor` e `com licença` são o mesmo sinal para o Felipe, mas ficam como palavras separadas, porque outra pessoa pode fazer diferente: não junte as gravações. Ao medir acertos, trocar uma pela outra só é erro para quem faz sinais diferentes.
+- Uma palavra pode ter mais de um sinal (variação regional), e duas palavras podem ter o mesmo sinal. Nenhum dos casos é erro da pessoa. `gato`, `lobo` e `cobra` têm duas formas nas gravações do Felipe, e ele confirmou que todas estão certas: não apague nem trate uma delas como erro. `por favor` e `com licença` são o mesmo sinal para o Felipe, mas ficam como palavras separadas, porque outra pessoa pode fazer diferente: não junte as gravações. Ao medir acertos, trocar uma pela outra só é erro para quem faz sinais diferentes.
 - Não inventar nem descrever sinais de Libras. Os sinais vêm de gravações de pessoas surdas fluentes.
 - A concepção do jogo é do Felipe. Ofereça ideias, mas não decida mecânica, personagem ou conteúdo sem perguntar.
 
