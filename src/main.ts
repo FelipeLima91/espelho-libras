@@ -90,7 +90,7 @@ function atualizarBotoes() {
   botao('btGrav').disabled = botao('btDeNovo').disabled = ocupado;
   botao('btMesmoAssim').disabled = ocupado;
   botao('btSessao').disabled = ocupado || !palavrasMarcadas().length;
-  botao('btAlvo').disabled = ocupado;
+  botao('btProximo').disabled = botao('btProximoR').disabled = botao('btAlvo').disabled = ocupado;
   botao('btTent').disabled = ocupado || !banco.listar().length;
   botao('btAdiv').disabled = ocupado || (fonte === 'treinados' ? !vinte : new Set(banco.listar().map(a => a.sinal)).size < 2);
   el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
@@ -660,7 +660,8 @@ function atualizarLista() {
   el('cartaoEnviar').hidden = pagina === 'inicio' || pagina === 'palavras' || pagina === 'sinais' || pagina === 'banco' || banco.listar().length <= aoAbrir;
   filtrarLista();
 
-  praticar(nomes.includes(alvo) ? alvo : nomes[0] ?? '');
+  praticar(nomes.includes(alvo) ? alvo : sortear());
+  botao('btProximo').hidden = botao('btProximoR').hidden = nomes.length < 2;
   botao('btExp').disabled = !nomes.length;
   avisar('stBaixar', '');
   avisar('stArquivo', '');
@@ -988,7 +989,7 @@ botao('btGuardarT').onclick = async () => {
   el('querGuardar').hidden = true;
   el('dica').textContent = '';
   avisarT(`Guardei como "${t.sinal}" (${rotulo()}).${modelos.length > 1 && modelos.includes(t.quadros) ? ' É outra forma do sinal, e agora ela também vale.' : ''} Só vai para o banco quando você enviar.`);
-  botao('btTent').focus({ preventScroll: true });
+  (botao('btProximoR').hidden ? botao('btTent') : botao('btProximoR')).focus({ preventScroll: true });
 };
 const avisarT = (t: string, erro = false) => { el('stGuardarT').textContent = t; el('stGuardarT').classList.toggle('erro', erro); };
 
@@ -997,6 +998,7 @@ function mostrar(nota: Avaliacao, sinal: string, perdeu: boolean) {
   el('res').hidden = false;
   el('querGuardar').hidden = true;
   avisarT('');
+  botao('btProximoR').classList.remove('p');
   el('medidas').replaceChildren();
   if (!r || !melhor) { el('veredito').textContent = 'Não deu para comparar'; el('dica').textContent = ''; return; }
   const minimo = Number(campo('rigor').value), ok = acertou(nota, minimo);
@@ -1008,6 +1010,7 @@ function mostrar(nota: Avaliacao, sinal: string, perdeu: boolean) {
   }
   el('veredito').textContent = `${ok ? '✓ Acertou!' : 'Ficou diferente do modelo.'} Nota ${r.total}`;
   el('veredito').style.color = ok ? 'var(--ok)' : 'var(--ink)';
+  botao('btProximoR').classList.toggle('p', ok);
   el('querGuardar').hidden = perdeu;
   el('sobreGuardar').textContent = `${ok ? 'Mais gravações ajudam o app a acertar.' : 'Seu jeito também está certo? Pode ser outra forma do mesmo sinal.'}${pessoas.length > 1 ? ` Vai como ${rotulo()}.` : ''}`;
   botao('btGuardarT').textContent = ok ? 'Guardar esta gravação' : `Está certo, guardar como "${sinal}"`;
@@ -1055,8 +1058,28 @@ botao('btAlvo').onclick = async () => {
   esconderResultado();
   praticar(s);
 };
+/** Sinais que ainda não saíram no sorteio. Só repete depois que todos saírem. */
+let fila: string[] = [];
+function sortear(): string {
+  const nomes = new Set(banco.listar().map(a => a.sinal));
+  nomes.delete(alvo);
+  fila = fila.filter(n => nomes.has(n));
+  if (!fila.length) {
+    fila = [...nomes];
+    for (let i = fila.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fila[i], fila[j]] = [fila[j], fila[i]]; }
+  }
+  return fila[0] ?? '';
+}
+botao('btProximo').onclick = botao('btProximoR').onclick = () => {
+  esconderResultado();
+  dizer('');
+  praticar(sortear());
+  el('cartaoRepetir').scrollIntoView({ block: 'start' });
+  botao('btTent').focus({ preventScroll: true });
+};
 function praticar(sinal: string) {
   alvo = sinal;
+  fila = fila.filter(n => n !== sinal);
   el('alvo').textContent = sinal;
   modelos = formas(gravacoesDe(sinal).map(a => a.quadros));
   verForma(0);

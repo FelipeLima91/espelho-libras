@@ -31,7 +31,7 @@ A tela inicial tem um botão para cada função. Cada uma abre em sua própria t
 
 - **Gravar várias palavras:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. No fim, toque em Enviar ao banco.
 - **Gravar um sinal:** escreva o nome e grave pela câmera, 3 vezes ou mais.
-- **Repetir um sinal:** escolha o sinal, veja o esqueleto e repita. A nota separa forma da mão, orientação, local, movimento e expressão. Se o seu jeito for diferente e também estiver certo, guarde: vira outra forma do sinal, e Ver outra forma mostra todas.
+- **Repetir um sinal:** o app sorteia um sinal, ou você escolhe. Veja o esqueleto e repita. Próximo sinal traz outro. A nota separa forma da mão, orientação, local, movimento e expressão. Se o seu jeito for diferente e também estiver certo, guarde: vira outra forma do sinal, e Ver outra forma mostra todas.
 - **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
 - **Ver todos os sinais:** pesquise, toque em Ver para assistir ao sinal em pontos, ou apague.
 - **Banco e arquivos:** envie as gravações, baixe o que falta no aparelho, e exporte ou importe JSON.

@@ -125,10 +125,11 @@ fieldset .mut{margin:0 0 8px}
 #achados button:focus-visible{outline-offset:-4px;box-shadow:none}
 #btNovoSinal{width:100%;min-height:54px;margin-top:10px;overflow-wrap:anywhere}
 #btGravarBusca{overflow-wrap:anywhere}
-.escolhido{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
-.escolhido b{font-size:26px;line-height:1.15;overflow-wrap:anywhere}
-.escolhido b::first-letter{text-transform:uppercase}
-.escolhido button{flex:none}
+#alvo{display:block;font-size:30px;line-height:1.15;margin:2px 0 12px;overflow-wrap:anywhere}
+#alvo::first-letter{text-transform:uppercase}
+.par{display:flex;flex-wrap:wrap;gap:10px}
+.par button{flex:1 1 140px}
+#cartaoRepetir{scroll-margin-top:76px}
 footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #palpite1{font-size:min(12vw,56px);font-weight:800;line-height:1.1;margin:0 0 12px;overflow-wrap:anywhere}
 #palpite1::first-letter{text-transform:uppercase}

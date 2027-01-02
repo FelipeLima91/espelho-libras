@@ -171,11 +171,13 @@
   <div id="pP" hidden>
     <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p>
       <div id="querGuardar" hidden><p id="sobreGuardar"></p><button class="largo" id="btGuardarT"></button></div>
-      <p id="stGuardarT" role="status"></p></div>
+      <p id="stGuardarT" role="status"></p>
+      <button class="largo" id="btProximoR">Próximo sinal</button></div>
     <div class="card" id="semSinais" hidden><p>Nenhum sinal neste aparelho ainda. Grave um sinal, ou volte ao início e toque em Banco e arquivos para baixar.</p></div>
     <div class="card" id="cartaoRepetir">
       <p class="mut">Sinal para praticar</p>
-      <div class="escolhido"><b id="alvo"></b><button id="btAlvo" aria-haspopup="dialog">Trocar sinal</button></div>
+      <b id="alvo" aria-live="polite"></b>
+      <div class="par"><button id="btAlvo" aria-haspopup="dialog">Escolher sinal</button><button id="btProximo">Próximo sinal</button></div>
       <button class="p largo" id="btTent" disabled>Fazer o sinal</button>
       <p class="mut" id="qualForma" role="status">Modelo gravado, repetindo:</p>
       <canvas id="modelo" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal modelo"></canvas>
