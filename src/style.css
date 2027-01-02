@@ -86,10 +86,9 @@ legend{font-weight:600;padding:0;margin-bottom:8px}
 fieldset .mut{margin:0 0 8px}
 #temas,#palavras{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:480px){#temas{grid-template-columns:1fr}}
-.opcoes{display:grid;gap:8px;margin:0 0 12px}
-#temas label,#palavras label,.opcoes label{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
-#temas label:has(:checked),.opcoes label:has(:checked){border:2px solid var(--ac);background:#e6f1ef}
-#temas input,#palavras input,.opcoes input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ac)}
+#temas label,#palavras label{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+#temas label:has(:checked){border:2px solid var(--ac);background:#e6f1ef}
+#temas input,#palavras input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ac)}
 #fimSessao:focus{outline:none;box-shadow:none}
 #stSessao{font-weight:600;margin:12px 0 0}
 #stSessao.erro{color:var(--bad)}
@@ -140,8 +139,6 @@ footer{padding:0 24px 28px;text-align:center;color:var(--mut);font-size:15px}
 #stAdiv:empty{margin:0}
 #stAdiv.erro{color:var(--bad)}
 #placar{font-weight:700;font-size:19px;text-align:center}
-.lista20{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 16px}
-.lista20 li{display:block;border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin:0}
 #estrutura{width:100%;font:15px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;resize:vertical}
 #tituloM:focus{outline:none;box-shadow:none}
 #ajustes{display:grid;gap:12px;margin-bottom:12px}

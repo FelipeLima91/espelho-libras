@@ -13,7 +13,7 @@ const VERSAO = 1;
 const PAGINA = 1000;
 const LOTE = 10;
 /** O que pode estar também no aparelho. O Signbank foi anexado pelo app e depois virou base: não precisa ir de novo. */
-const ENVIADAS = 'base.is.null,base.eq.signbank';
+const ENVIADAS = 'base.is.null,no_app.is.true';
 
 let cliente: Promise<SupabaseClient> | null = null;
 const conectar = () => cliente ??= import('@supabase/supabase-js')

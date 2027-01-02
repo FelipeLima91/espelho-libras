@@ -32,7 +32,7 @@ A tela inicial tem um botão para cada função. Cada uma abre em sua própria t
 - **Gravar várias palavras:** escolha um tema. O app mostra cada palavra, grava 3 vezes e guarda sozinho. Completar o que falta reúne os sinais que ainda têm menos de 3 gravações. No fim, toque em Enviar ao banco.
 - **Gravar um sinal:** escreva o nome e grave pela câmera, 3 vezes ou mais.
 - **Repetir um sinal:** o app sorteia um sinal, ou você escolhe. Veja o esqueleto e repita. Próximo sinal traz outro. A nota separa forma da mão, orientação, local, movimento e expressão. Se o seu jeito for diferente e também estiver certo, guarde: vira outra forma do sinal, e Ver outra forma mostra todas.
-- **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. A opção **20 sinais treinados** funciona sem gravar nada antes.
+- **Adivinhar:** faça um sinal sem dizer qual e o app dá o palpite. Sua resposta guarda a gravação com o nome certo. Sem nada gravado, baixe antes os sinais em Banco e arquivos.
 - **Ver todos os sinais:** pesquise, toque em Ver para assistir ao sinal em pontos, ou apague.
 - **Banco e arquivos:** envie as gravações, baixe o que falta no aparelho, e exporte ou importe JSON.
 - **Ler vídeos curtos:** escolha um ou mais vídeos de até 15 segundos, com um sinal em cada um. O app guarda os pontos e descarta o vídeo.
@@ -63,4 +63,4 @@ Pontos de rosto e mãos podem ser dados pessoais. Peça autorização a quem gra
 
 © 2026 Felipe Lima. Todos os direitos reservados. Não é permitido copiar nem usar sem autorização por escrito. Veja [LICENSE](LICENSE).
 
-O modelo em `public/modelo/` foi treinado com a [MINDS-Libras](https://doi.org/10.5281/zenodo.2667329), de Sílvia G. M. Almeida, Tamires M. Rezende, Gabriela T. B. Almeida, Andreia C. R. Toffolo e Frederico G. Guimarães, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br). Os vídeos foram convertidos em pontos e não fazem parte deste repositório.
+O app mostra pontos de 100 vídeos da [MINDS-Libras](https://doi.org/10.5281/zenodo.2667329), de Sílvia G. M. Almeida, Tamires M. Rezende, Gabriela T. B. Almeida, Andreia C. R. Toffolo e Frederico G. Guimarães, licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br). Os vídeos foram convertidos em pontos e não fazem parte deste repositório.

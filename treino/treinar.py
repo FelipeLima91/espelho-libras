@@ -1,11 +1,11 @@
-"""Treina o modelo pequeno de src/treinado.ts com dados/amostras.json.
+"""Treina o modelo pequeno de reconhecimento com dados/amostras.json.
 
   python treino/treinar.py medir              acerto em cada pessoa, sempre fora do treino
   python treino/treinar.py exportar NOME      treina com todas e grava NOME.json e NOME.bin em dados/modelos
 
 Por padrão usa só 'nossa' e 'livre', que podem ir para um produto vendido.
 Com --pesquisa entram também as de estudo: esse modelo não pode ir para o jogo.
-A preparação dos pontos tem de ser igual à de src/treinado.ts.
+A preparação dos pontos tem de ser igual à do leitor (src/treinado.ts, no commit fb47ff8).
 """
 import argparse, collections, json, random
 from pathlib import Path
@@ -86,7 +86,7 @@ def medir(a,ep):
         certo+=um;dois+=d;total+=len(te);print(f'{fora}: {um} de {len(te)} de primeira, {d} entre os 2 primeiros',flush=True)
     if total: print(f'total: {certo} de {total} ({100*certo/total:.0f}%), {dois} entre os 2 primeiros')
 def exportar(a,ep,nome,fontes):
-    """Pesos em 16 bits, no formato que src/treinado.ts lê."""
+    """Pesos em 16 bits, no formato que o leitor lê (src/treinado.ts, no commit fb47ff8)."""
     cls=sorted({x['s'] for x in a});r=treinar(a,cls,ep)
     P={'i.w':r.i[0].weight,'i.b':r.i[0].bias,'n.w':r.i[1].weight,'n.b':r.i[1].bias}
     for n,b in enumerate(r.b):

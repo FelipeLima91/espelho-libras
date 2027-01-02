@@ -7,7 +7,6 @@ import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
 import { carregar, refazer, semPlaca, VIDEO_IDEAL, type Resultado } from './rastreador';
 import { REPETICOES, TEMAS } from './temas';
-import * as treinado from './treinado';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const botao = (id: string) => el<HTMLButtonElement>(id);
@@ -44,9 +43,6 @@ let pagina: Tela | 'inicio' = 'inicio';
 let aoAbrir = 0;
 /** O que a pessoa pediu durante a sessão. */
 let pedido: 'refazer' | 'pular' | 'parar' | null = null;
-/** De onde vem o palpite em Adivinhar: gravações do aparelho ou modelo treinado. */
-let fonte: 'meus' | 'treinados' = 'meus';
-let vinte: treinado.Treinado | null = null;
 /** A pessoa pediu para parar de ler o vídeo. O que já foi lido é aproveitado. */
 let pararLeitura = false;
 /** Trechos achados no vídeo, esperando confirmação. */
@@ -92,7 +88,7 @@ function atualizarBotoes() {
   botao('btSessao').disabled = ocupado || !palavrasMarcadas().length;
   botao('btProximo').disabled = botao('btProximoR').disabled = botao('btAlvo').disabled = ocupado;
   botao('btTent').disabled = ocupado || !banco.listar().length;
-  botao('btAdiv').disabled = ocupado || (fonte === 'treinados' ? !vinte : new Set(banco.listar().map(a => a.sinal)).size < 2);
+  botao('btAdiv').disabled = ocupado || new Set(banco.listar().map(a => a.sinal)).size < 2;
   el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
   botao('btAchar').disabled = ocupado || !banco.listar().length;
   botao('btMapas').disabled = botao('btGuardarM').disabled = botao('btCancelarM').disabled = ocupado;
@@ -102,7 +98,6 @@ function atualizarBotoes() {
 }
 function ocupar(sim: boolean) {
   ocupado = sim;
-  for (const i of document.querySelectorAll<HTMLInputElement>('input[name=fonte]')) i.disabled = sim;
   atualizarBotoes();
 }
 
@@ -499,8 +494,8 @@ campo('arq').onchange = async () => {
 
 /** Para achar "maçã" digitando "maca". */
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-/** Sinais do aparelho, dos temas e do modelo treinado. */
-const nomesConhecidos = () => [...banco.listar().map(a => a.sinal), ...TEMAS.flatMap(t => t.palavras), ...vinte?.sinais ?? []];
+/** Sinais do aparelho e dos temas. */
+const nomesConhecidos = () => [...banco.listar().map(a => a.sinal), ...TEMAS.flatMap(t => t.palavras)];
 const janelaProcurar = el<HTMLDialogElement>('procurar');
 let procura: { nomes: string[]; novo: boolean; origem: HTMLElement; responder: (s: string | null) => void } | null = null;
 
@@ -667,7 +662,7 @@ function atualizarLista() {
   avisar('stArquivo', '');
   avisar('stEnvio', ''); // mudou o que há para enviar: o aviso do último envio não vale mais
   el('sabeV').textContent = nomes.length ? `Procuro os ${nomes.length} sinais gravados neste aparelho e pergunto se acertei.` : 'Grave alguns sinais neste aparelho primeiro: é com eles que eu procuro.';
-  mostrarFonte();
+  mostrarPlacar();
   mostrarPalavras();
   atualizarBotoes();
   animarModelo();
@@ -1148,39 +1143,16 @@ campo('soPontos').onchange = () => el('palco').classList.toggle('so-pontos', cam
 
 /** Sinal feito, esperando a pessoa dizer qual era. */
 let misterio: { quadros: Quadro[]; palpites: string[] } | null = null;
-/** Um placar para cada fonte, para poder comparar. */
-const placar = { meus: [0, 0], treinados: [0, 0] };
+const placar = { certas: 0, feitas: 0 };
 
 const avisarA = (t: string, erro = false) => { el('stAdiv').textContent = t; el('stAdiv').classList.toggle('erro', erro); };
 
-function mostrarFonte() {
-  const n = new Set(banco.listar().map(a => a.sinal)).size, t = fonte === 'treinados', [certas, feitas] = placar[fonte];
-  el('sabeA').textContent = t ? (vinte ? 'Escolha um destes sinais, sem me contar qual. Você não precisa gravar antes.' : 'Baixando o modelo.')
-    : n < 2 ? 'Grave pelo menos 2 sinais diferentes neste aparelho para eu poder adivinhar.'
-    : `Conheço ${n} sinais gravados neste aparelho. Escolha um, sem me contar qual.`;
-  el('treinados').hidden = !t || !vinte;
-  el('credito').hidden = !t;
-  el('placar').textContent = feitas ? `Acertei de primeira: ${certas} de ${feitas}` : '';
+function mostrarPlacar() {
+  const n = new Set(banco.listar().map(a => a.sinal)).size;
+  el('sabeA').textContent = n < 2 ? 'Ainda não tenho sinais para comparar. Grave pelo menos 2 sinais diferentes, ou toque em Baixar do banco, na tela Banco e arquivos.'
+    : `Conheço ${n} sinais. Escolha um, sem me contar qual.`;
+  el('placar').textContent = placar.feitas ? `Acertei de primeira: ${placar.certas} de ${placar.feitas}` : '';
 }
-for (const i of document.querySelectorAll<HTMLInputElement>('input[name=fonte]')) i.onchange = async () => {
-  fonte = i.value as typeof fonte;
-  avisarA('');
-  botao('btAdiv').textContent = 'Começar';
-  mostrarFonte();
-  atualizarBotoes();
-  if (fonte !== 'treinados' || vinte) return;
-  try {
-    vinte = await treinado.carregar();
-    el('treinados').replaceChildren(...vinte.sinais.map(s => { const li = document.createElement('li'); li.textContent = s; return li; }));
-  } catch {
-    if (fonte !== 'treinados') return;
-    el('sabeA').textContent = '';
-    avisarA('Não consegui baixar o modelo. Confira a internet, escolha a outra opção e volte para esta.', true);
-    return;
-  }
-  mostrarFonte();
-  atualizarBotoes();
-};
 
 function mostrarPalpite(m: typeof misterio) {
   misterio = m;
@@ -1199,7 +1171,7 @@ botao('btAdiv').onclick = async () => {
   if (!await comCamera()) return;
   const q = await capturar();
   const problema = !q ? semMaos() : perdeuMaos(q) ? PERDEU : '';
-  const palpites = !q || problema ? [] : fonte === 'treinados' ? treinado.adivinharTreinado(vinte!, q) : adivinhar([...banco.listar()], q);
+  const palpites = !q || problema ? [] : adivinhar([...banco.listar()], q);
   if (q && palpites.length) { dizer(''); mostrarPalpite({ quadros: q, palpites }); return; }
   avisarA(`${problema || 'Não deu para comparar.'} Essa não contou.`, true);
   el('stAdiv').scrollIntoView({ block: 'nearest' });
@@ -1212,9 +1184,9 @@ async function responder(sinal: string) {
   const { quadros, palpites } = misterio;
   misterio = null;
   // Sinal que eu não tinha como saber não conta como erro.
-  const sabia = (fonte === 'treinados' ? vinte!.sinais : banco.listar().map(a => a.sinal)).includes(sinal);
-  if (sabia) placar[fonte][1]++;
-  if (sinal === palpites[0]) placar[fonte][0]++;
+  const sabia = banco.listar().some(a => a.sinal === sinal);
+  if (sabia) placar.feitas++;
+  if (sinal === palpites[0]) placar.certas++;
   let erro = false;
   try { await banco.guardar(novaAmostra(sinal, quadros, 'camera')); } catch { erro = true; }
   atualizarLista();
