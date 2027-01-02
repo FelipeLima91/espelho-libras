@@ -40,7 +40,7 @@ As gravações do app e as bases de estudo ficam juntas em `gravacoes`. A coluna
 
 - `minds`: 1.156 gravações, 20 sinais, 12 pessoas. Pode ir para produto vendido, com crédito (`fonte` = `livre`).
 - `uece`: 5.329 gravações, 175 palavras e frases, 5 pessoas. Só estudo (`fonte` = `pesquisa`).
-- `signbank`: 125 gravações, 125 sinais, um exemplo de cada, com rosto. Licença CC BY-NC-SA 4.0: só estudo (`fonte` = `pesquisa`). Três sinais pessoais, com nome de gente, ficaram de fora.
+- `signbank`: 424 gravações, 389 sinais, quase todos com um exemplo só, com rosto. 299 entraram pelo app sem dizer a base e foram marcadas depois: a ordem alfabética e as medidas do corpo batem com as outras 125, mas a origem não foi confirmada por quem enviou. Licença CC BY-NC-SA 4.0: só estudo (`fonte` = `pesquisa`). Três sinais pessoais, com nome de gente, ficaram de fora.
 - Para o jogo, filtre sempre `fonte in ('nossa', 'livre')`.
 - O app não apaga nem cria linhas de base: as regras de acesso só permitem mexer onde `base` está vazia.
 - A pasta privada `bases-de-estudo` (Storage) tem a cópia da UECE antes da normalização.
