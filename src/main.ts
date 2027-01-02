@@ -1,11 +1,11 @@
 import './style.css';
 import { achar } from './achar';
 import * as banco from './banco';
-import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto, type ResultadoHolistic } from './core';
+import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto } from './core';
 import { abrirJson, estrutura, lerMapas, MAXIMO_S, type Leitura, type Mapa } from './mapas';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
-import { carregar, VIDEO_IDEAL } from './rastreador';
+import { carregar, refazer, semPlaca, VIDEO_IDEAL, type Resultado } from './rastreador';
 import { REPETICOES, TEMAS } from './temas';
 import * as treinado from './treinado';
 
@@ -26,6 +26,7 @@ const VIDEO_MAX_S = 15;
 const LONGO_MAX_S = 120, LONGO_QPS = 12;
 const SEM_MAOS = 'Não vi mãos e ombros por tempo suficiente. Afaste um pouco e melhore a luz.';
 
+const semMaos = () => interrompida ? 'A gravação foi interrompida, então não valeu. Faça de novo.' : SEM_MAOS;
 const PERDEU = 'O app perdeu as mãos de vista em boa parte do sinal. Tente com mais luz, mais longe ou com a câmera um pouco mais alta.';
 
 let fluxo: MediaStream | null = null;
@@ -71,7 +72,8 @@ function sobrepor(t: string, numero = false) { el('sobre').textContent = t; el('
 video.addEventListener('resize', () => {
   if (video.videoWidth) el('palco').style.setProperty('--formato', String(video.videoWidth / video.videoHeight));
 });
-const limparTela = () => ctx.clearRect(0, 0, tela.width, tela.height);
+/** Apaga o boneco e volta a mostrar o vídeo por baixo. */
+const limparTela = () => { ctx.clearRect(0, 0, tela.width, tela.height); el('palco').classList.remove('casado'); };
 const espelharVideo = (sim: boolean) => { video.classList.toggle('espelhado', sim); tela.classList.toggle('espelhado', sim); };
 
 function atualizarBotoes() {
@@ -90,6 +92,8 @@ function atualizarBotoes() {
   el<HTMLSelectElement>('pessoa').disabled = botao('btPessoa').disabled = ocupado;
   botao('btAchar').disabled = ocupado || !banco.listar().length;
   botao('btMapas').disabled = botao('btGuardarM').disabled = botao('btCancelarM').disabled = ocupado;
+  botao('btResetar').hidden = !fluxo;
+  botao('btResetar').disabled = resetando || (ocupado && !rodando); // abrindo a câmera
   botao('btArq').disabled = botao('btCam').disabled = botao('btSair').disabled = ocupado;
 }
 function ocupar(sim: boolean) {
@@ -102,40 +106,135 @@ function ocupar(sim: boolean) {
 
 let tempoQuadro: number | null = null;
 
-function aoResultado(r: ResultadoHolistic) {
-  const w = video.videoWidth, h = video.videoHeight;
-  if (!w) return;
+/** O celular tirou a placa de vídeo do app. O rastreador continua respondendo, mas não vê mais nada. */
+let perdeuPlaca = false;
+
+function aoResultado(r: Resultado) {
+  const w = r.image?.width || video.videoWidth, h = r.image?.height || video.videoHeight;
+  if (!w || (fluxo && resetando)) return;
+  if (semPlaca(r)) { perdeuPlaca = true; return; }
+  chegou = respondeu = true;
   if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
   const q = lerQuadro(r, fluxo ? (tempoQuadro ?? performance.now()) : video.currentTime * 1000, w / h);
   limparTela();
+  // O celular vê o boneco umas 13 vezes por segundo e o vídeo corre a 30. Desenhar o quadro em que ele foi visto
+  // deixa os dois sempre juntos; por cima do vídeo ao vivo o boneco ficava para trás.
+  if (r.image && !campo('soPontos').checked) ctx.drawImage(r.image, 0, 0, w, h);
+  if (r.image) el('palco').classList.add('casado');
   desenhar(ctx, q, p => [p[0] * h, p[1] * h], h / 480);
   gravacao?.push(q);
 }
 
 function preparar() {
   dizer('Carregando o rastreador. Na primeira vez pode demorar.');
-  return carregar(aoResultado);
+  const refaz = perdeuPlaca;
+  perdeuPlaca = false;
+  return (refaz ? refazer : carregar)(aoResultado);
 }
 
+/** Número do laço de rastreio que vale. Os antigos param quando veem outro número: dois juntos dobram o atraso. */
+let laco = 0;
+let envio: Promise<void> = Promise.resolve();
+
 async function rastrear() {
-  const h = await carregar(aoResultado);
+  const meu = ++laco, h = await carregar(aoResultado);
   let ultimoTempo = -1;
-  while (rodando) {
+  parado = 0;
+  chegou = respondeu = false;
+  while (rodando && meu === laco) {
     // Em telas de 60 a 120 Hz o loop gira mais rápido que a câmera: só processa quadros novos.
     if (video.readyState >= 2 && video.currentTime !== ultimoTempo) {
       ultimoTempo = video.currentTime;
       tempoQuadro = performance.now();
-      try { await h.send({ image: video }); } catch (e) { rodando = false; dizer(`O rastreador parou: ${msgErro(e)}`, true); }
-      finally { tempoQuadro = null; }
+      try { await (envio = h.send({ image: video })); } catch (e) {
+        if (meu !== laco) return;
+        if (respondeu) { void resetar(); return; }
+        rodando = false;
+        dizer(`O rastreador parou: ${msgErro(e)}`, true);
+      }
+      finally { if (meu === laco) tempoQuadro = null; }
     }
     await new Promise(requestAnimationFrame);
   }
 }
 
+// Resetar -------------------------------------------------------------------
+
+let resetando = false;
+/** A gravação em andamento não vale: a pessoa saiu do app ou pediu para resetar. */
+let interrompida = false;
+/** Espera o app voltar para a frente e a câmera ficar pronta. */
+const cameraPronta = async () => { while (fluxo && (resetando || document.hidden)) await espera(100); };
+
+/** Abre a câmera de novo e refaz o rastreador, sem sair do que a pessoa está fazendo. */
+async function resetar() {
+  if (!fluxo || resetando) return;
+  resetando = true;
+  if (gravacao) interrompida = true;
+  const meu = ++laco, saiu = () => !fluxo || meu !== laco;
+  atualizarBotoes();
+  limparTela();
+  sobrepor('Resetando');
+  dizer('Resetando a câmera e o boneco.');
+  try {
+    fluxo.getTracks().forEach(t => t.stop());
+    const novo = await navigator.mediaDevices.getUserMedia({ video: VIDEO_IDEAL, audio: false });
+    if (saiu()) { novo.getTracks().forEach(t => t.stop()); return; } // desligou a câmera enquanto abria
+    usarFluxo(novo);
+    await video.play();
+    await Promise.race([envio.catch(() => {}), espera(1500)]);
+    if (saiu()) return;
+    perdeuPlaca = false;
+    await refazer(aoResultado);
+    if (saiu()) return;
+    resetando = false;
+    rodando = true;
+    void rastrear();
+    sobrepor('');
+    dizer('Pronto, resetei. Deixe rosto, ombros e mãos visíveis.');
+  } catch (e) {
+    if (saiu()) return;
+    desligar();
+    dizer(`Não consegui resetar. Toque no botão principal para abrir a câmera de novo. ${msgErro(e)}`, true);
+  } finally {
+    resetando = false;
+    atualizarBotoes();
+  }
+}
+function usarFluxo(f: MediaStream) {
+  fluxo = f;
+  video.srcObject = f;
+}
+botao('btResetar').onclick = async () => {
+  await resetar();
+  // O botão desligado perde o foco: devolve para quem usa teclado.
+  if (document.activeElement === document.body) botao('btResetar').focus({ preventScroll: true });
+};
+
+/** Meios segundos seguidos sem câmera ou sem resultado. */
+let parado = 0;
+/** Chegou resultado desde a última conferida. */
+let chegou = false;
+/** O rastreador já respondeu desde que começou. A primeira resposta demora mais. */
+let respondeu = false;
+setInterval(() => {
+  if (!fluxo || !rodando || resetando || document.hidden) { parado = 0; return; }
+  const semCamera = fluxo.getTracks().some(t => t.muted || t.readyState === 'ended');
+  parado = semCamera || !chegou ? parado + 1 : 0;
+  chegou = false;
+  if (perdeuPlaca || parado > (respondeu || semCamera ? 6 : 40)) void resetar();
+}, 500);
+document.addEventListener('visibilitychange', () => {
+  if (!fluxo) return;
+  if (document.hidden) { if (gravacao) interrompida = true; }
+  else void video.play().catch(() => {}); // alguns celulares pausam o vídeo em segundo plano
+});
+
 // Câmera -------------------------------------------------------------------
 
 function desligar() {
   rodando = false;
+  laco++;
   fluxo?.getTracks().forEach(t => t.stop());
   fluxo = null;
   video.srcObject = null;
@@ -152,9 +251,8 @@ async function ligar(): Promise<void> {
   try {
     if (!navigator.mediaDevices) throw new Error('A câmera só funciona em localhost ou HTTPS.');
     // A câmera vem primeiro: no celular o navegador só pede permissão logo depois do toque.
-    fluxo = await navigator.mediaDevices.getUserMedia({ video: VIDEO_IDEAL, audio: false });
+    usarFluxo(await navigator.mediaDevices.getUserMedia({ video: VIDEO_IDEAL, audio: false }));
     atualizarBotoes(); // mostra o palco: alguns navegadores não tocam vídeo escondido
-    video.srcObject = fluxo;
     espelharVideo(true);
     await video.play();
     await preparar();
@@ -180,7 +278,7 @@ async function capturar(): Promise<Quadro[] | null> {
   esperarEscolha(null);
   ocupar(true);
   el('palco').scrollIntoView({ block: 'start' });
-  for (const n of CONTAGEM) { sobrepor(String(n), true); await espera(800); }
+  for (const n of CONTAGEM) { await cameraPronta(); sobrepor(String(n), true); await espera(800); }
   const q = await gravar();
   ocupar(false);
   return normalizar(q);
@@ -188,16 +286,18 @@ async function capturar(): Promise<Quadro[] | null> {
 
 /** Grava os pontos por alguns segundos. Para antes se a pessoa pedir algo na sessão. */
 async function gravar(): Promise<QuadroBruto[]> {
+  await cameraPronta();
+  interrompida = false;
   sobrepor('');
   el('palco').classList.add('gravando');
   gravacao = [];
   const t0 = performance.now(), total = DURACAO_S * 1000;
-  for (let t = 0; t < total && rodando && !pedido; t = performance.now() - t0) { progresso(100 * t / total); await espera(40); }
+  for (let t = 0; t < total && rodando && !pedido && !interrompida; t = performance.now() - t0) { progresso(100 * t / total); await espera(40); }
   const q = gravacao;
   gravacao = null;
   el('palco').classList.remove('gravando');
   progresso(0);
-  return q;
+  return interrompida ? [] : q;
 }
 
 // Quem faz os sinais ---------------------------------------------------------
@@ -242,7 +342,7 @@ function lerNome(): string {
 }
 
 async function salvar(sinal: string, quadros: Quadro[] | null, origem: Amostra['origem']) {
-  if (!quadros) { dizer(SEM_MAOS, true); return; }
+  if (!quadros) { dizer(origem === 'camera' ? semMaos() : SEM_MAOS, true); return; }
   if (perdeuMaos(quadros)) {
     dizer(`${PERDEU} Ainda não guardei.`, true);
     esperarEscolha({ sinal, quadros, origem });
@@ -756,6 +856,7 @@ el('temas').replaceChildren(...TEMAS.map((t, k) => {
 /** Contagem que para assim que a pessoa pede algo ou a câmera desliga. */
 async function contarSessao(segundos: number) {
   for (let n = segundos; n > 0 && rodando && !pedido; n--) {
+    await cameraPronta();
     sobrepor(String(n), true);
     for (let k = 0; k < 10 && !pedido; k++) await espera(100);
   }
@@ -772,7 +873,8 @@ async function gravarPalavra(palavra: string): Promise<number> {
       naPlaca(`Faça o sinal: ${ids.length + 1} de ${REPETICOES}`);
       const q = normalizar(await gravar());
       if (!pedido && rodando) {
-        if (!q || perdeuMaos(q)) { falhas++; naPlaca('Não vi bem suas mãos. Vamos repetir.'); }
+        if (interrompida) naPlaca('A gravação foi interrompida. Vamos repetir.');
+        else if (!q || perdeuMaos(q)) { falhas++; naPlaca('Não vi bem suas mãos. Vamos repetir.'); }
         else {
           const a = novaAmostra(palavra, q, 'camera');
           await banco.guardar(a);
@@ -857,7 +959,7 @@ botao('btTent').onclick = async () => {
   el('res').hidden = true;
   if (!await comCamera()) return;
   const q = await capturar();
-  if (!q) { dizer(SEM_MAOS, true); return; }
+  if (!q) { dizer(semMaos(), true); return; }
   dizer('Tentativa comparada e descartada.');
   mostrar(avaliar([...banco.listar()], q, sinal), sinal, perdeuMaos(q));
   el('res').scrollIntoView({ block: 'nearest' });
@@ -924,7 +1026,7 @@ botao('btAlvo').onclick = async () => {
   animarModelo();
 };
 campo('rigor').oninput = () => { el('rigorV').textContent = campo('rigor').value; };
-campo('soPontos').onchange = () => { video.style.opacity = campo('soPontos').checked ? '0' : '1'; };
+campo('soPontos').onchange = () => el('palco').classList.toggle('so-pontos', campo('soPontos').checked);
 
 // Adivinhar ------------------------------------------------------------------
 
@@ -980,7 +1082,7 @@ botao('btAdiv').onclick = async () => {
   avisarA('');
   if (!await comCamera()) return;
   const q = await capturar();
-  const problema = !q ? SEM_MAOS : perdeuMaos(q) ? PERDEU : '';
+  const problema = !q ? semMaos() : perdeuMaos(q) ? PERDEU : '';
   const palpites = !q || problema ? [] : fonte === 'treinados' ? treinado.adivinharTreinado(vinte!, q) : adivinhar([...banco.listar()], q);
   if (q && palpites.length) { dizer(''); mostrarPalpite({ quadros: q, palpites }); return; }
   avisarA(`${problema || 'Não deu para comparar.'} Essa não contou.`, true);
