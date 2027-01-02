@@ -362,6 +362,14 @@ const FOLGA = 10;
 export const acertou = ({ resultado: r, melhor }: Avaliacao, minimo: number): boolean =>
   !!r && !!melhor && r.total >= minimo && melhor.total - r.total <= FOLGA;
 
+/** Nomes em que o número não é variação: faz parte do nome. */
+const COM_NUMERO = ['ensino-fundamental-2'];
+/** O Signbank numera os sinais diferentes da mesma palavra, como "quem-2" e "quem-3". Aqui eles são formas da mesma palavra. */
+export const palavraDe = (sinal: string): string => COM_NUMERO.includes(sinal) ? sinal : sinal.replace(/-[2-9]$/, '');
+/** Todos os nomes que podem estar no banco para uma palavra. */
+export const nomesDe = (palavra: string): string[] =>
+  [palavra, ...Array.from({ length: 8 }, (_, k) => `${palavra}-${k + 2}`)].filter(n => palavraDe(n) === palavra);
+
 /** Nota mínima para duas gravações serem o mesmo jeito de fazer. Contra a primeira de cada forma, as do mesmo jeito de gato, lobo e cobra deram 81 ou mais, e as de outro, até 66. */
 const MESMA_FORMA = 70;
 /** Um exemplo de cada forma do mesmo sinal, da mais gravada para a menos. Gravação em que a mão sumiu só entra se não houver outra. */

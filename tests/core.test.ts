@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acertou, adivinhar, amostraValida, avaliar, comparar, espelhar, formas, lerQuadro, normalizar, novoCodigo, ehCodigo, perdeuMaos, semNome, sinalDoArquivo, type Amostra, type Quadro, type Resultado } from '../src/core';
+import { acertou, adivinhar, amostraValida, avaliar, comparar, espelhar, formas, lerQuadro, normalizar, nomesDe, novoCodigo, ehCodigo, palavraDe, perdeuMaos, semNome, sinalDoArquivo, type Amostra, type Quadro, type Resultado } from '../src/core';
 
 /** Gerador de sinais sintéticos, com ruído repetível. */
 const PROP = 4 / 3;
@@ -112,6 +112,16 @@ describe('formas do mesmo sinal', () => {
     const a = sinal()!, ruim = a.map((q, i) => i % 4 ? { ...q, d: null, e: null } : q);
     expect(formas([ruim, a])).toEqual([a]);
     expect(formas([ruim])).toEqual([ruim]);
+  });
+});
+
+describe('nomes com número do Signbank', () => {
+  it.each([['quem-3', 'quem'], ['saber-não-4', 'saber-não'], ['quem', 'quem'], ['ben 10', 'ben 10'], ['covid-19', 'covid-19'], ['ensino-fundamental-2', 'ensino-fundamental-2']])('%s vira %s', (nome, palavra) => {
+    expect(palavraDe(nome)).toBe(palavra);
+    expect(nomesDe(palavra)).toContain(nome);
+  });
+  it('não leva junto um nome em que o número não é variação', () => {
+    expect(nomesDe('ensino-fundamental')).not.toContain('ensino-fundamental-2');
   });
 });
 

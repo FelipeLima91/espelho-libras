@@ -1,10 +1,13 @@
-import { amostraValida, FONTES, semNome, sinalDoArquivo, type Amostra, type Pontos, type Quadro } from './core';
+import { amostraValida, FONTES, palavraDe, semNome, sinalDoArquivo, type Amostra, type Pontos, type Quadro } from './core';
 import { abrirJson, lerMapas } from './mapas';
 
 /** Guarda as amostras no IndexedDB. Se o navegador bloquear, fica só na memória. */
 const LOJA = 'a';
 let db: IDBDatabase | null = null;
 let itens: Amostra[] = [];
+
+/** Na memória a gravação fica com o nome da palavra. No aparelho e no banco, o nome original não muda. */
+const comPalavra = (a: Amostra): Amostra => { const sinal = palavraDe(a.sinal); return sinal === a.sinal ? a : { ...a, sinal }; };
 
 const executar = <T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>) =>
   new Promise<T | undefined>((ok, falha) => {
@@ -28,7 +31,7 @@ export async function abrir(): Promise<void> {
   for (const a of (await executar<Amostra[]>('readonly', s => s.getAll())) ?? []) {
     const limpa = semNome(a, trocas);
     if (limpa !== a) await executar('readwrite', s => s.put(limpa));
-    itens.push(limpa);
+    itens.push(comPalavra(limpa));
   }
 }
 
@@ -36,8 +39,11 @@ export const listar = (): readonly Amostra[] => itens;
 
 export async function guardar(a: Amostra): Promise<void> {
   await executar('readwrite', s => s.put(a));
-  itens.push(a);
+  itens.push(comPalavra(a));
+  // Pede ao navegador para não apagar as gravações quando faltar espaço. Nem todo navegador atende.
+  if (db && !pediu) { pediu = true; void navigator.storage?.persist?.().catch(() => false); }
 }
+let pediu = false;
 
 export async function apagar(ids: readonly string[]): Promise<void> {
   for (const id of ids) await executar('readwrite', s => s.delete(id));

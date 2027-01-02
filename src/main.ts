@@ -1,7 +1,7 @@
 import './style.css';
 import { achar } from './achar';
 import * as banco from './banco';
-import { acertou, adivinhar, avaliar, comparar, ehCodigo, escalar, formas, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto } from './core';
+import { acertou, adivinhar, avaliar, comparar, ehCodigo, escalar, formas, lerQuadro, normalizar, novoCodigo, palavraDe, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto } from './core';
 import { abrirJson, estrutura, lerMapas, MAXIMO_S, type Leitura, type Mapa } from './mapas';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
@@ -340,7 +340,7 @@ const avisarArq = (t: string, erro = false) => { el('stArq').textContent = t; el
 // Gravar modelo --------------------------------------------------------------
 
 function lerNome(): string {
-  const n = campo('nome').value.trim().toLowerCase();
+  const n = palavraDe(campo('nome').value.trim().toLowerCase());
   if (!n) { dizer('Escreva o nome do sinal primeiro.', true); campo('nome').focus(); }
   return n;
 }
@@ -518,7 +518,7 @@ function procurar(titulo: string, nomes: string[], origem: HTMLElement, novo: bo
 }
 /** O que combina com o texto: primeiro os que começam com ele, depois os que têm uma palavra que começa, depois o resto. */
 function achados(): { lista: string[]; exato: string | undefined; texto: string } {
-  const texto = campo('digitado').value.trim().toLowerCase().replace(/\s+/g, ' '), t = semAcento(texto);
+  const texto = palavraDe(campo('digitado').value.trim().toLowerCase().replace(/\s+/g, ' ')), t = semAcento(texto);
   const ordem = (n: string) => { const s = semAcento(n); return s.startsWith(t) ? 0 : s.split(/[\s-]+/).some(p => p.startsWith(t)) ? 1 : s.includes(t) ? 2 : 3; };
   const lista = procura!.nomes.map(n => [n, ordem(n)] as const).filter(([, o]) => o < 3).sort((a, b) => a[1] - b[1]).map(([n]) => n);
   return { lista, exato: lista.find(n => n === texto) ?? lista.find(n => semAcento(n) === t), texto };
@@ -706,7 +706,7 @@ campo('imp').onchange = async () => {
 
 // Login e envio --------------------------------------------------------------
 
-type Aviso = 'stConta' | 'stInicio' | 'stEnvio' | 'stSessao' | 'stBaixar' | 'stArquivo';
+type Aviso = 'stConta' | 'stInicio' | 'stEnviarInicio' | 'stEnvio' | 'stSessao' | 'stBaixar' | 'stArquivo';
 function avisar(id: Aviso, t: string, erro = false) { el(id).textContent = t; el(id).className = erro ? 'erro' : ''; }
 
 let comConta = false;
@@ -741,7 +741,25 @@ function abrirPagina() {
   document.title = t ? `${titulo} | Espelho de Sinais` : 'Espelho de Sinais';
   atualizarBotoes();
   animarModelo();
+  if (comConta && !t) void avisarEnvio();
 }
+/** Na tela inicial, diz quantas gravações estão só neste aparelho. Sem internet não dá para saber: não mostra nada. */
+async function avisarEnvio() {
+  const n = await nuvem.faltaEnviar(banco.listar()).catch(() => 0);
+  el('avisoEnviar').hidden = !n || !comConta;
+  el('pedeEnviar').hidden = false;
+  el('quantasFaltam').textContent = n > 1 ? `${n} gravações estão só neste aparelho.` : '1 gravação está só neste aparelho.';
+  avisar('stEnviarInicio', '');
+}
+botao('btEnviarInicio').onclick = async () => {
+  const n = await nuvem.faltaEnviar(banco.listar()).catch(() => 0);
+  await enviarTudo('btEnviarInicio', 'stEnviarInicio');
+  if (el('stEnviarInicio').classList.contains('erro')) return;
+  el('pedeEnviar').hidden = true;
+  avisar('stEnviarInicio', '');
+  el('quantasFaltam').textContent = `✓ Pronto, está tudo no banco. Gravações enviadas: ${n}.`;
+  el('quantasFaltam').focus();
+};
 window.addEventListener('hashchange', () => {
   const antes = pagina;
   abrirPagina();
@@ -831,19 +849,35 @@ const LER_S = 4, VOLTAR_S = 2;
 /** Falhas seguidas da câmera até passar para a próxima palavra. */
 const FALHAS_MAX = 2;
 
-const temaAtual = () => TEMAS[Number(document.querySelector<HTMLInputElement>('input[name=tema]:checked')?.value ?? 0)];
-function palavrasMarcadas(): string[] { return [...document.querySelectorAll<HTMLInputElement>('#palavras input:checked')].map(i => i.value); }
+/** Palavras de uma sessão: mais do que isso cansa. */
+const POR_SESSAO = 15;
+const COMPLETAR = 'completar';
+const temaMarcado = () => document.querySelector<HTMLInputElement>('input[name=tema]:checked')?.value ?? '0';
+/** Sinais gravados com a câmera, de qualquer pessoa, com menos gravações do que o ideal. Os que faltam menos vêm primeiro. Não usa `fonte`: os primeiros do Signbank foram anexados sem ela. */
+function incompletos(): [palavra: string, faltam: number][] {
+  const n = new Map<string, number>();
+  for (const a of banco.listar()) if (a.origem === 'camera') n.set(a.sinal, (n.get(a.sinal) ?? 0) + 1);
+  return [...n].filter(([, v]) => v < REPETICOES).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([p, v]) => [p, REPETICOES - v]);
+}
+function palavrasMarcadas(): [palavra: string, vezes: number][] { return [...document.querySelectorAll<HTMLInputElement>('#palavras input:checked')].map(i => [i.value, Number(i.dataset.vezes)]); }
 
 /** Lista as palavras do tema. As que já têm gravações suficientes vêm desmarcadas. */
 function mostrarPalavras() {
-  el('palavras').replaceChildren(...temaAtual().palavras.map(p => {
+  const faltam = incompletos(), opcao = el('temaCompletar'), marca = opcao.querySelector('input')!;
+  opcao.hidden = !faltam.length;
+  opcao.querySelector('span')!.textContent = `Completar o que falta (${faltam.length} ${faltam.length > 1 ? 'sinais' : 'sinal'})`;
+  if (!faltam.length && marca.checked) document.querySelector<HTMLInputElement>('input[name=tema][value="0"]')!.checked = true;
+  const completar = marca.checked, lista = new Map(faltam.slice(0, POR_SESSAO));
+  el('notaPalavras').textContent = `${completar ? `Você faz só as vezes que faltam para ter ${REPETICOES} de cada.${faltam.length > POR_SESSAO ? ` Aqui estão ${POR_SESSAO} dos ${faltam.length}; os outros vêm na próxima.` : ''} ` : ''}Desmarque as que você não conhece.`;
+  el('palavras').replaceChildren(...(completar ? [...lista.keys()] : TEMAS[Number(temaMarcado())].palavras).map(p => {
     const l = document.createElement('label'), i = document.createElement('input');
+    i.dataset.vezes = String(completar ? lista.get(p) : REPETICOES);
     const n = banco.listar().filter(a => a.sinal === p && a.pessoa === pessoa()).length;
     i.type = 'checkbox';
     i.value = p;
-    i.checked = n < REPETICOES;
+    i.checked = completar || n < REPETICOES;
     i.onchange = atualizarBotoes;
-    l.append(i, n ? `${p} (${n} ${n > 1 ? 'gravadas' : 'gravada'})` : p);
+    l.append(i, completar ? `${p} (${lista.get(p) === 1 ? 'falta 1' : `faltam ${lista.get(p)}`})` : n ? `${p} (${n} ${n > 1 ? 'gravadas' : 'gravada'})` : p);
     return l;
   }));
 }
@@ -857,6 +891,17 @@ el('temas').replaceChildren(...TEMAS.map((t, k) => {
   l.append(i, t.nome);
   return l;
 }));
+{
+  const l = document.createElement('label'), i = document.createElement('input');
+  l.id = 'temaCompletar';
+  l.hidden = true;
+  i.type = 'radio';
+  i.name = 'tema';
+  i.value = COMPLETAR;
+  i.onchange = () => { mostrarPalavras(); atualizarBotoes(); };
+  l.append(i, document.createElement('span'));
+  el('temas').prepend(l);
+}
 
 /** Contagem que para assim que a pessoa pede algo ou a câmera desliga. */
 async function contarSessao(segundos: number) {
@@ -869,13 +914,13 @@ async function contarSessao(segundos: number) {
 const naPlaca = (t: string) => { el('avisoSessao').textContent = t; };
 
 /** Grava uma palavra. Devolve quantas repetições ficaram guardadas. */
-async function gravarPalavra(palavra: string): Promise<number> {
+async function gravarPalavra(palavra: string, vezes: number): Promise<number> {
   let ids: string[] = [], falhas = 0, segundos = LER_S;
   naPlaca('Prepare o sinal');
-  while (ids.length < REPETICOES && falhas < FALHAS_MAX && rodando) {
+  while (ids.length < vezes && falhas < FALHAS_MAX && rodando) {
     await contarSessao(segundos);
     if (!pedido && rodando) {
-      naPlaca(`Faça o sinal: ${ids.length + 1} de ${REPETICOES}`);
+      naPlaca(`Faça o sinal: ${ids.length + 1} de ${vezes}`);
       const q = normalizar(await gravar());
       if (!pedido && rodando) {
         if (interrompida) naPlaca('A gravação foi interrompida. Vamos repetir.');
@@ -885,7 +930,7 @@ async function gravarPalavra(palavra: string): Promise<number> {
           await banco.guardar(a);
           ids.push(a.id);
           falhas = 0;
-          naPlaca(`✓ Guardado: ${ids.length} de ${REPETICOES}`);
+          naPlaca(`✓ Guardado: ${ids.length} de ${vezes}`);
         }
       }
     }
@@ -917,13 +962,13 @@ botao('btSessao').onclick = async () => {
   const faltaram: string[] = [];
   let guardadas = 0, erro = '';
   try {
-    for (const [k, palavra] of palavras.entries()) {
+    for (const [k, [palavra, vezes]] of palavras.entries()) {
       el('passoSessao').textContent = `Palavra ${k + 1} de ${palavras.length}`;
       el('palavra').textContent = palavra;
-      const n = await gravarPalavra(palavra);
+      const n = await gravarPalavra(palavra, vezes);
       guardadas += n;
-      if (n < REPETICOES) faltaram.push(palavra);
-      if (pedido === 'parar' || !rodando) { faltaram.push(...palavras.slice(k + 1)); break; }
+      if (n < vezes) faltaram.push(palavra);
+      if (pedido === 'parar' || !rodando) { faltaram.push(...palavras.slice(k + 1).map(([p]) => p)); break; }
       pedido = null;
     }
   } catch { erro = 'Não consegui guardar. O espaço do navegador pode estar cheio.'; }

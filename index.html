@@ -19,6 +19,12 @@
   </div>
 </main>
 <main id="inicio" hidden>
+  <div class="card" id="avisoEnviar" hidden>
+    <p><b id="quantasFaltam" tabindex="-1"></b></p>
+    <div id="pedeEnviar"><p>Envie para não perder: o celular pode apagar os dados de um site que fica muitos dias sem uso.</p>
+      <button class="p largo" id="btEnviarInicio">Enviar agora</button></div>
+    <p id="stEnviarInicio" role="status"></p>
+  </div>
   <section>
     <h2>Gravar com a câmera</h2>
     <ul class="menu">
@@ -91,7 +97,7 @@
     <div class="card">
       <p>O app mostra a palavra, você faz o sinal 3 vezes e ele guarda sozinho.</p>
       <fieldset class="temas"><legend>Tema</legend><div id="temas"></div></fieldset>
-      <fieldset class="palavras"><legend>Palavras</legend><p class="mut">Desmarque as que você não conhece.</p><div id="palavras"></div></fieldset>
+      <fieldset class="palavras"><legend>Palavras</legend><p class="mut" id="notaPalavras">Desmarque as que você não conhece.</p><div id="palavras"></div></fieldset>
       <button class="p largo" id="btSessao">Começar</button>
     </div>
   </div>

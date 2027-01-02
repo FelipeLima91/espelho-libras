@@ -42,3 +42,10 @@ it('conserta campos errados e diz o que não deu para ler', async () => {
   expect(d.data).toMatch(/^\d{4}-\d\d-\d\d$/);
   await expect(banco.importar('{"a":1}')).rejects.toThrow();
 });
+
+it('junta os sinais numerados do Signbank na mesma palavra', async () => {
+  await banco.importar(arq({ ...base, sinal: 'quem', quadros: q(31) }, { ...base, sinal: 'quem-2', quadros: q(32) }, { ...base, sinal: 'quem-3', quadros: q(33) }));
+  expect(banco.listar().filter(a => a.sinal === 'quem').length).toBe(3);
+  await banco.apagarSinal('quem');
+  expect(banco.listar().some(a => a.sinal.startsWith('quem'))).toBe(false);
+});
