@@ -354,6 +354,26 @@ export function avaliar(banco: Pick<Amostra, 'sinal' | 'quadros'>[], tentativa: 
   return { resultado: ordem.find(([sinal]) => sinal === alvo)?.[1] ?? null, melhor: topo ? { sinal: topo[0], total: topo[1].total } : null };
 }
 
+/**
+ * Quantos pontos outro sinal pode ficar na frente sem virar erro. Com 425 sinais no aparelho quase sempre há um parecido:
+ * exigir o primeiro lugar recusava 6 de 7 cópias de modelos do Signbank. Com 10, recusa 1 de 7, e aceita 0,5% dos sinais trocados.
+ */
+const FOLGA = 10;
+export const acertou = ({ resultado: r, melhor }: Avaliacao, minimo: number): boolean =>
+  !!r && !!melhor && r.total >= minimo && melhor.total - r.total <= FOLGA;
+
+/** Nota mínima para duas gravações serem o mesmo jeito de fazer. Contra a primeira de cada forma, as do mesmo jeito de gato, lobo e cobra deram 81 ou mais, e as de outro, até 66. */
+const MESMA_FORMA = 70;
+/** Um exemplo de cada forma do mesmo sinal, da mais gravada para a menos. Gravação em que a mão sumiu só entra se não houver outra. */
+export function formas(gravacoes: Quadro[][]): Quadro[][] {
+  const boas = gravacoes.filter(q => !perdeuMaos(q)), grupos: { modelo: Quadro[]; n: number }[] = [];
+  for (const q of boas.length ? boas : gravacoes) {
+    const g = grupos.find(x => (comparar(x.modelo, q)?.total ?? 0) >= MESMA_FORMA);
+    if (g) g.n++; else grupos.push({ modelo: q, n: 1 });
+  }
+  return grupos.sort((a, b) => b.n - a.n).map(g => g.modelo);
+}
+
 /** Nome do sinal a partir do arquivo: "Bom_dia (2).mp4" vira "bom dia". Devolve '' para nomes que a câmera inventa, como IMG_1234. */
 export function sinalDoArquivo(arquivo: string): string {
   const n = arquivo.normalize('NFC').replace(/\.[^.]+$/, '').replace(/_/g, ' ').toLowerCase().replace(/[\s-]*\(?\d+\)?\s*$/, '').trim();

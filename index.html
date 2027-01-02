@@ -169,14 +169,17 @@
     </div>
   </div>
   <div id="pP" hidden>
-    <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p></div>
+    <div class="card" id="res" hidden><div id="veredito" role="status"></div><div id="medidas"></div><p id="dica"></p>
+      <div id="querGuardar" hidden><p id="sobreGuardar"></p><button class="largo" id="btGuardarT"></button></div>
+      <p id="stGuardarT" role="status"></p></div>
     <div class="card" id="semSinais" hidden><p>Nenhum sinal neste aparelho ainda. Grave um sinal, ou volte ao início e toque em Banco e arquivos para baixar.</p></div>
     <div class="card" id="cartaoRepetir">
       <p class="mut">Sinal para praticar</p>
       <div class="escolhido"><b id="alvo"></b><button id="btAlvo" aria-haspopup="dialog">Trocar sinal</button></div>
       <button class="p largo" id="btTent" disabled>Fazer o sinal</button>
-      <p class="mut">Modelo gravado, repetindo:</p>
+      <p class="mut" id="qualForma" role="status">Modelo gravado, repetindo:</p>
       <canvas id="modelo" width="480" height="360" role="img" aria-label="Animação dos pontos do sinal modelo"></canvas>
+      <button class="largo" id="btForma" hidden>Ver outra forma</button>
       <div style="margin-top:12px"><label for="rigor">Nota mínima para acertar: <span id="rigorV">65</span></label><input type="range" id="rigor" min="40" max="90" value="65"></div>
     </div>
   </div>

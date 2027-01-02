@@ -1,7 +1,7 @@
 import './style.css';
 import { achar } from './achar';
 import * as banco from './banco';
-import { adivinhar, avaliar, ehCodigo, escalar, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto } from './core';
+import { acertou, adivinhar, avaliar, comparar, ehCodigo, escalar, formas, lerQuadro, normalizar, novoCodigo, perdeuMaos, sinalDoArquivo, type Amostra, type Avaliacao, type Quadro, type QuadroBruto } from './core';
 import { abrirJson, estrutura, lerMapas, MAXIMO_S, type Leitura, type Mapa } from './mapas';
 import * as nuvem from './nuvem';
 import { desenhar } from './desenho';
@@ -55,6 +55,10 @@ let trechos: { sinal: string; quadros: Quadro[]; segundo: number }[] = [];
 let visto: { sinal: string; vez: number } | null = null;
 /** Sinal escolhido em Repetir um sinal. */
 let alvo = '';
+/** Um exemplo de cada forma do sinal para praticar, e qual está na tela. */
+let modelos: Quadro[][] = [], forma = 0;
+/** Última tentativa em Repetir, enquanto a pessoa pode guardar. */
+let tentativa: { sinal: string; quadros: Quadro[] } | null = null;
 /** Sinal que acabou de ser gravado, repetindo na janela Guardado. */
 let recem: Quadro[] | null = null;
 /** Mapa de marcação que aparece na conferência. */
@@ -656,8 +660,7 @@ function atualizarLista() {
   el('cartaoEnviar').hidden = pagina === 'inicio' || pagina === 'palavras' || pagina === 'sinais' || pagina === 'banco' || banco.listar().length <= aoAbrir;
   filtrarLista();
 
-  if (!nomes.includes(alvo)) alvo = nomes[0] ?? '';
-  el('alvo').textContent = alvo;
+  praticar(nomes.includes(alvo) ? alvo : nomes[0] ?? '');
   botao('btExp').disabled = !nomes.length;
   avisar('stBaixar', '');
   avisar('stArquivo', '');
@@ -721,7 +724,8 @@ function abrirPagina() {
     if (fluxo) desligar();
     esperarEscolha(null);
     dizer('');
-    el('res').hidden = el('fimSessao').hidden = el('cartaoEnviar').hidden = true;
+    esconderResultado();
+    el('fimSessao').hidden = el('cartaoEnviar').hidden = true;
   }
   pagina = nova;
   aoAbrir = banco.listar().length;
@@ -956,28 +960,57 @@ const DICAS = {
 
 botao('btTent').onclick = async () => {
   const sinal = alvo;
-  el('res').hidden = true;
+  esconderResultado();
   if (!await comCamera()) return;
   const q = await capturar();
   if (!q) { dizer(semMaos(), true); return; }
-  dizer('Tentativa comparada e descartada.');
+  dizer('');
+  verMaisParecida(q);
   mostrar(avaliar([...banco.listar()], q, sinal), sinal, perdeuMaos(q));
+  if (!el('querGuardar').hidden) tentativa = { sinal, quadros: q };
   el('res').scrollIntoView({ block: 'nearest' });
 };
 
-function mostrar({ resultado: r, melhor }: Avaliacao, sinal: string, perdeu: boolean) {
+function esconderResultado() {
+  el('res').hidden = true;
+  tentativa = null;
+}
+
+/** Guarda a tentativa como mais uma gravação do sinal. Se for um jeito diferente, vira outra forma do modelo. */
+botao('btGuardarT').onclick = async () => {
+  if (!tentativa) return;
+  const t = tentativa;
+  tentativa = null; // dois toques rápidos não guardam duas vezes
+  try { await banco.guardar(novaAmostra(t.sinal, t.quadros, 'camera')); }
+  catch { tentativa = t; avisarT('Não consegui guardar. O espaço do navegador pode estar cheio.', true); return; }
+  atualizarLista();
+  verMaisParecida(t.quadros);
+  el('querGuardar').hidden = true;
+  el('dica').textContent = '';
+  avisarT(`Guardei como "${t.sinal}" (${rotulo()}).${modelos.length > 1 && modelos.includes(t.quadros) ? ' É outra forma do sinal, e agora ela também vale.' : ''} Só vai para o banco quando você enviar.`);
+  botao('btTent').focus({ preventScroll: true });
+};
+const avisarT = (t: string, erro = false) => { el('stGuardarT').textContent = t; el('stGuardarT').classList.toggle('erro', erro); };
+
+function mostrar(nota: Avaliacao, sinal: string, perdeu: boolean) {
+  const { resultado: r, melhor } = nota;
   el('res').hidden = false;
+  el('querGuardar').hidden = true;
+  avisarT('');
   el('medidas').replaceChildren();
   if (!r || !melhor) { el('veredito').textContent = 'Não deu para comparar'; el('dica').textContent = ''; return; }
-  const minimo = Number(campo('rigor').value), ok = r.total >= minimo && melhor.sinal === sinal;
+  const minimo = Number(campo('rigor').value), ok = acertou(nota, minimo);
   if (!ok && perdeu) {
     el('veredito').textContent = 'A câmera não viu bem suas mãos';
     el('veredito').style.color = 'var(--ink)';
     el('dica').textContent = `${PERDEU} Essa tentativa não contou.`;
     return;
   }
-  el('veredito').textContent = `${ok ? '✓ Acertou!' : '↻ Quase, tente de novo.'} Nota ${r.total}`;
-  el('veredito').style.color = ok ? 'var(--ok)' : 'var(--bad)';
+  el('veredito').textContent = `${ok ? '✓ Acertou!' : 'Ficou diferente do modelo.'} Nota ${r.total}`;
+  el('veredito').style.color = ok ? 'var(--ok)' : 'var(--ink)';
+  el('querGuardar').hidden = perdeu;
+  el('sobreGuardar').textContent = `${ok ? 'Mais gravações ajudam o app a acertar.' : 'Seu jeito também está certo? Pode ser outra forma do mesmo sinal.'}${pessoas.length > 1 ? ` Vai como ${rotulo()}.` : ''}`;
+  botao('btGuardarT').textContent = ok ? 'Guardar esta gravação' : `Está certo, guardar como "${sinal}"`;
   for (const k of Object.keys(NOMES) as (keyof typeof NOMES)[]) {
     const v = r[k];
     if (v === null) continue;
@@ -1008,11 +1041,10 @@ function animar(c: HTMLCanvasElement, quadros: Quadro[]) {
 function animarModelo() {
   cancelAnimationFrame(animacao);
   ctxModelo.clearRect(0, 0, modelo.width, modelo.height);
-  const praticar = banco.listar().find(a => a.sinal === alvo)?.quadros;
   if (el('app').hidden) return;
   if (recem) { animar(el<HTMLCanvasElement>('recem'), recem); return; }
   if (!el('pL').hidden) { if (visto) animar(el<HTMLCanvasElement>('visto'), gravacoesDe(visto.sinal)[visto.vez].quadros); }
-  else if (!el('pP').hidden && praticar) animar(modelo, praticar);
+  else if (!el('pP').hidden && modelos[forma]) animar(modelo, modelos[forma]);
   else if (!el('pM').hidden && mapaVisto) animar(el<HTMLCanvasElement>('mapa'), mapaVisto.quadros);
   else if (!el('pV').hidden && trechos[noTrecho]) animar(el<HTMLCanvasElement>('trecho'), trechos[noTrecho].quadros);
 }
@@ -1020,11 +1052,27 @@ function animarModelo() {
 botao('btAlvo').onclick = async () => {
   const s = await procurar('Qual sinal praticar?', banco.listar().map(a => a.sinal), botao('btAlvo'), false);
   if (!s) return;
-  alvo = s;
-  el('alvo').textContent = s;
-  el('res').hidden = true;
-  animarModelo();
+  esconderResultado();
+  praticar(s);
 };
+function praticar(sinal: string) {
+  alvo = sinal;
+  el('alvo').textContent = sinal;
+  modelos = formas(gravacoesDe(sinal).map(a => a.quadros));
+  verForma(0);
+}
+function verForma(n: number) {
+  forma = n;
+  el('qualForma').textContent = modelos.length > 1 ? `Forma ${n + 1} de ${modelos.length}, repetindo:` : 'Modelo gravado, repetindo:';
+  botao('btForma').hidden = modelos.length < 2;
+  animarModelo();
+}
+/** Mostra a forma mais parecida com a que a pessoa fez: é dela que vêm as notas. */
+function verMaisParecida(q: Quadro[]) {
+  const notas = modelos.map(m => comparar(m, q)?.total ?? 0);
+  verForma(Math.max(0, notas.indexOf(Math.max(...notas))));
+}
+botao('btForma').onclick = () => verForma((forma + 1) % modelos.length);
 campo('rigor').oninput = () => { el('rigorV').textContent = campo('rigor').value; };
 campo('soPontos').onchange = () => el('palco').classList.toggle('so-pontos', campo('soPontos').checked);
 

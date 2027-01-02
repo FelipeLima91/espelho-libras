@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adivinhar, amostraValida, avaliar, comparar, espelhar, lerQuadro, normalizar, novoCodigo, ehCodigo, perdeuMaos, semNome, sinalDoArquivo, type Amostra, type Quadro, type Resultado } from '../src/core';
+import { acertou, adivinhar, amostraValida, avaliar, comparar, espelhar, formas, lerQuadro, normalizar, novoCodigo, ehCodigo, perdeuMaos, semNome, sinalDoArquivo, type Amostra, type Quadro, type Resultado } from '../src/core';
 
 /** Gerador de sinais sintéticos, com ruído repetível. */
 const PROP = 4 / 3;
@@ -98,6 +98,31 @@ describe('comparar', () => {
     expect(comparar(comEspera, modelo)!.total).toBeGreaterThan(95);
   });
   it('aceita canhoto', () => expect(comparar(modelo, espelhar(sinal()!))!.total).toBeGreaterThan(85));
+});
+
+describe('formas do mesmo sinal', () => {
+  const outra = { dedos: [1, 1, 1, 1, 1], giro: Math.PI / 2 };
+  it('separa jeitos diferentes e põe o mais gravado primeiro', () => {
+    const a = sinal()!, b = sinal(outra)!, b2 = sinal({ ...outra, n: 80 })!;
+    expect(formas([a, b, b2])).toEqual([b, a]);
+    expect(formas([a, sinal({ n: 80 })!])).toEqual([a]);
+    expect(formas([])).toEqual([]);
+  });
+  it('não mostra gravação sem mão como outra forma', () => {
+    const a = sinal()!, ruim = a.map((q, i) => i % 4 ? { ...q, d: null, e: null } : q);
+    expect(formas([ruim, a])).toEqual([a]);
+    expect(formas([ruim])).toEqual([ruim]);
+  });
+});
+
+describe('acertou', () => {
+  const nota = (total: number, outro: number) => ({ resultado: { ...contra({}), total }, melhor: { sinal: 'outro', total: outro } });
+  it('aceita se a nota passa, mesmo com outro sinal um pouco na frente', () => {
+    expect(acertou(nota(80, 90), 65)).toBe(true);
+    expect(acertou(nota(80, 91), 65)).toBe(false);
+    expect(acertou(nota(64, 64), 65)).toBe(false);
+    expect(acertou({ resultado: null, melhor: null }, 65)).toBe(false);
+  });
 });
 
 describe('expressão', () => {
